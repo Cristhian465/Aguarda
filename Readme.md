@@ -386,6 +386,22 @@ flowchart LR
 
 ---
 
+## Publicación automática de APK
+
+Cada actualización de `master`, incluidos los PR fusionados, ejecuta Release, comprueba las pruebas unitarias y publica una APK y los documentos Word disponibles en `informes/`. El tag, las notas y la versión interna de Android se generan durante el workflow.
+
+La versión se calcula desde las etiquetas existentes y los mensajes incorporados desde la última versión. Se admite la etiqueta anterior `v1.1` como `1.1.0`.
+
+| Cambio en el commit o título del PR | Incremento | Ejemplo desde v1.1 |
+|---|---|---|
+| `fix:`, ajustes, documentación y otros mensajes | Parche | v1.1.1 |
+| `feat:`, `feat(módulo):` o mensajes que empiezan con Agregar, Añadir, Implementar o Incorporar | Menor | v1.2.0 |
+| `feat!:`, `fix!:` o `BREAKING CHANGE:` en el mensaje | Mayor | v2.0.0 |
+
+Si hay varios tipos de cambio se aplica el incremento mayor. La clasificación usa los mensajes del historial. El número de líneas modificadas no determina la versión. `versionCode` se calcula con el número de commits del historial completo y `versionName` coincide con el release.
+
+El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Si falta el keystore, adjunta una APK de depuración como hasta ahora. Las publicaciones se procesan en cola. Los reintentos reutilizan el borrador de la misma versión y omiten un release ya publicado para ese commit.
+
 ## 📝 Changelog
 
 ### 2026-11-27
