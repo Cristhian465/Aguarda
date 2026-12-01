@@ -6,16 +6,14 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import com.example.aguardapp.feature.sensor.data.local.LecturaSensorDao
 import com.example.aguardapp.feature.sensor.data.local.LecturaSensorEntity
-import com.example.aguardapp.feature.sensor.data.remote.ThingSpeakApi
+import com.example.aguardapp.feature.sensor.data.remote.SensorTanqueApi
 import com.example.aguardapp.feature.sensor.domain.model.LecturaSensor
 import com.example.aguardapp.feature.sensor.domain.repository.SensorRepository
 
 class SensorRepositoryImpl(
-    private val api: ThingSpeakApi,
+    private val api: SensorTanqueApi,
     private val dao: LecturaSensorDao
 ) : SensorRepository {
     @Volatile private var historialEnCache: Pair<String, List<LecturaSensor>>? = null
@@ -44,7 +42,7 @@ class SensorRepositoryImpl(
         val periodo = "$desde/$hasta"
         historialEnCache?.takeIf { it.first == periodo }?.let { return Result.success(it.second) }
         return try {
-            val lecturas = api.historial(desde.paraThingSpeak(), hasta.paraThingSpeak())
+            val lecturas = api.historial(desde.toEpochMilliseconds(), hasta.toEpochMilliseconds())
             historialEnCache = periodo to lecturas
             Result.success(lecturas)
         } catch (e: CancellationException) {
@@ -57,13 +55,6 @@ class SensorRepositoryImpl(
     private companion object {
         const val SIN_DATOS = "El sensor aún no envió datos"
     }
-}
-
-@OptIn(ExperimentalTime::class)
-private fun Instant.paraThingSpeak(): String {
-    val utc = toLocalDateTime(TimeZone.UTC)
-    fun dos(numero: Int) = numero.toString().padStart(2, '0')
-    return "${utc.date} ${dos(utc.hour)}:${dos(utc.minute)}:${dos(utc.second)}"
 }
 
 @OptIn(ExperimentalTime::class)

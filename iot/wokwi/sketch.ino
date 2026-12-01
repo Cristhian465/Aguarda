@@ -1,10 +1,11 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 
 const char* WIFI_SSID = "Wokwi-GUEST";
 const char* WIFI_CLAVE = "";
 
-const char* THINGSPEAK_WRITE_KEY = "TU_WRITE_API_KEY";
+const char* FIREBASE_URL = "https://TU-PROYECTO-default-rtdb.firebaseio.com";
 
 const int PIN_TRIG = 5;
 const int PIN_ECHO = 18;
@@ -58,19 +59,27 @@ float porcentajeDeLlenado(float distanciaCm) {
   return constrain(porcentaje, 0.0, 100.0);
 }
 
-void enviarAThingSpeak(float porcentaje, float distanciaCm) {
+bool escribirEnFirebase(const String& ruta, const char* metodo, const String& cuerpo) {
+  WiFiClientSecure cliente;
+  cliente.setInsecure();
   HTTPClient http;
-  String url = String("http://api.thingspeak.com/update?api_key=") + THINGSPEAK_WRITE_KEY +
-               "&field1=" + String(porcentaje, 1) +
-               "&field2=" + String(distanciaCm, 1);
-  http.begin(url);
-  int codigo = http.GET();
-  String respuesta = http.getString();
+  http.begin(cliente, String(FIREBASE_URL) + ruta);
+  http.addHeader("Content-Type", "application/json");
+  int codigo = http.sendRequest(metodo, cuerpo);
   http.end();
-  if (codigo == 200 && respuesta != "0") {
-    Serial.println("Enviado a ThingSpeak (entrada " + respuesta + ")");
+  return codigo == 200;
+}
+
+void enviarAFirebase(float porcentaje, float distanciaCm) {
+  String cuerpo = String("{\"porcentaje\":") + String(porcentaje, 1) +
+                  ",\"distanciaCm\":" + String(distanciaCm, 1) +
+                  ",\"medidoEn\":{\".sv\":\"timestamp\"}}";
+  bool ultima = escribirEnFirebase("/tanque/ultima.json", "PUT", cuerpo);
+  bool historial = escribirEnFirebase("/tanque/lecturas.json", "POST", cuerpo);
+  if (ultima && historial) {
+    Serial.println("Enviado a Firebase");
   } else {
-    Serial.printf("No se pudo enviar (HTTP %d, respuesta \"%s\")\n", codigo, respuesta.c_str());
+    Serial.println("No se pudo enviar a Firebase: revisa la URL y las reglas de la base de datos");
   }
 }
 
@@ -94,5 +103,5 @@ void loop() {
   Serial.printf("Distancia: %.1f cm · Nivel: %.1f %%\n", distancia, porcentaje);
 
   conectarWifi();
-  enviarAThingSpeak(porcentaje, distancia);
+  enviarAFirebase(porcentaje, distancia);
 }

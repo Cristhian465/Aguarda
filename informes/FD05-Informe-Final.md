@@ -70,7 +70,7 @@ El desarrollo de AguardApp se justifica por la necesidad de que cada hogar conoz
 - Declaración de "me quedé sin agua", con la que la aplicación aprende el consumo real.
 - Avisos dentro de la aplicación cuando el agua no alcanza hasta el próximo llenado, cuando el nivel baja del 20 % o cuando aún no se registró ningún llenado.
 - Mapa de los puntos de reparto de agua en cisterna de Tacna, con su horario y estado.
-- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico, prototipo simulado en Wokwi) que publica sus mediciones en ThingSpeak.
+- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico, prototipo simulado en Wokwi) que publica sus mediciones en Firebase.
 - Pestaña Ahorro con registro local de retos diarios, racha semanal, calendario e insignias.
 - Gestión del depósito 100 % sin conexión con una base de datos local (Room / SQLite); mapa, sensor, ranking opcional y consulta EPS usan internet.
 
@@ -118,7 +118,7 @@ AguardApp estima el consumo con el historial real del hogar (los intervalos entr
 
 ### Internet de las cosas (IoT) y medición del nivel del tanque
 
-El internet de las cosas conecta dispositivos físicos a internet para que envíen datos sin intervención humana. Un sensor ultrasónico instalado en la tapa del tanque mide el tiempo que tarda un pulso de sonido en ir y volver desde la superficie del agua; con esa distancia y la altura del tanque se calcula el porcentaje de llenado. Un microcontrolador ESP32, que tiene WiFi, publica esa medición en un servicio en la nube (ThingSpeak), del que la aplicación lee el último dato mediante una API REST.
+El internet de las cosas conecta dispositivos físicos a internet para que envíen datos sin intervención humana. Un sensor ultrasónico instalado en la tapa del tanque mide el tiempo que tarda un pulso de sonido en ir y volver desde la superficie del agua; con esa distancia y la altura del tanque se calcula el porcentaje de llenado. Un microcontrolador ESP32, que tiene WiFi, publica esa medición en un servicio en la nube (Firebase), del que la aplicación lee el último dato mediante una API REST.
 
 ### Privacidad por diseño
 
@@ -153,8 +153,8 @@ La solución se construye con un conjunto de tecnologías gratuitas, en su mayor
 | Mapas | Google Maps Compose (maps-compose) | Mapa de los puntos de cisterna con marcadores por estado y la ubicación del usuario. |
 | Segundo plano y notificaciones | WorkManager (work-runtime-ktx) y NotificationCompat | Revisión periódica cada 30 min que publica notificaciones aunque la app esté cerrada, en tres canales (Mi tanque, Avisos de agua, Ahorro). |
 | Widget | Jetpack Glance (glance-appwidget) | Widget 2x1 de pantalla de inicio con el nivel del tanque. |
-| Red | HttpURLConnection + org.json; Retrofit + Gson | El último dato del sensor se lee con un GET directo a ThingSpeak; Retrofit se usa para la ANA y Supabase. |
-| IoT | ESP32 + sensor ultrasónico HC-SR04 (simulado en Wokwi) y ThingSpeak | El ESP32 mide el nivel del tanque y lo publica cada 20 s en un canal de ThingSpeak. |
+| Red | HttpURLConnection + org.json; Retrofit + Gson | El último dato del sensor se lee con un GET directo a Firebase; Retrofit se usa para la ANA y Supabase. |
+| IoT | ESP32 + sensor ultrasónico HC-SR04 (simulado en Wokwi) y Firebase | El ESP32 mide el nivel del tanque y lo publica cada 20 s en un canal de Firebase. |
 
 La arquitectura general de la solución se muestra a continuación:
 
@@ -169,7 +169,7 @@ flowchart LR
         ROOM[("Room / SQLite<br/>aguardapp.db")]
     end
     GM[("Google Maps")]
-    TS[("ThingSpeak")]
+    TS[("Firebase")]
     ESP["ESP32 + HC-SR04<br/>(tanque, simulado en Wokwi)"]
 
     PRES --> DOM
@@ -217,7 +217,7 @@ Durante la implementación se tomaron estas decisiones:
 7. **Base de datos versión 3:** se agregó la tabla `plan_recortes` para guardar los recortes elegidos hasta el próximo llenado. El paso de la versión 2 a la 3 usa una migración automática de Room (`AutoMigration`) que conserva los datos; solo si falta una migración, Room recrea la base. Los esquemas de cada versión se exportan en `app/schemas/`.
 8. **Privacidad reforzada:** el respaldo automático de Android está desactivado (`allowBackup="false"` y reglas que excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono; además, la casilla de consentimiento de la bienvenida empieza sin marcar.
 9. **Mapa de cisternas:** se agregó la funcionalidad `mapa`, con Google Maps y una barra inferior para pasar de Mi depósito al mapa. Mientras EPS Tacna no publique los puntos oficiales, se usan puntos de prueba; la clave de Google Maps está en el `AndroidManifest.xml`.
-10. **Sensor IoT del tanque:** se construyó un prototipo con un ESP32 y un sensor ultrasónico HC-SR04, simulado en Wokwi, que publica el nivel en ThingSpeak cada 20 s. La aplicación lo lee con un GET directo a la URL del canal (funcionalidad `sensor`) y registra cada lectura nueva como el nivel actual del depósito, sin agregar tablas.
+10. **Sensor IoT del tanque:** se construyó un prototipo con un ESP32 y un sensor ultrasónico HC-SR04, simulado en Wokwi, que publica el nivel en Firebase cada 20 s. La aplicación lo lee con un GET directo a la URL del canal (funcionalidad `sensor`) y registra cada lectura nueva como el nivel actual del depósito, sin agregar tablas.
 11. **Inyección completa con Koin:** todos los ViewModels se registran en Koin y cada pantalla los obtiene con `koinViewModel()`.
 12. **Estimación más robusta:** un "me quedé sin agua" registrado menos de 1 hora después del llenado ya no se usa para estimar el consumo, porque se considera un error al registrar.
 13. **Widget del tanque:** widget 2x1 hecho con Jetpack Glance que muestra el nivel del sensor y si el tanque está conectado. Sigue la misma arquitectura por capas: el dominio decide el estado del tanque (caso de uso `ObtenerEstadoTanque`) y la presentación solo lo dibuja, sobre un fondo azul liso. Se actualiza cada hora para ahorrar batería y reutiliza el dibujo del tanque de Mi depósito.
@@ -284,7 +284,7 @@ gantt
 
 ## 7. Presupuesto
 
-El presupuesto del proyecto, detallado en el Informe de Factibilidad, se resume a continuación. El costo principal corresponde al recurso humano, dado que las herramientas empleadas son gratuitas y los servicios en la nube (Google Maps y ThingSpeak) se usan dentro de su cuota gratuita.
+El presupuesto del proyecto, detallado en el Informe de Factibilidad, se resume a continuación. El costo principal corresponde al recurso humano, dado que las herramientas empleadas son gratuitas y los servicios en la nube (Google Maps y Firebase) se usan dentro de su cuota gratuita.
 
 | Categoría | Total (S/) |
 |---|---:|
@@ -309,7 +309,7 @@ pie showData
 - El proyecto es viable y factible en las dimensiones técnica, económica, operativa, social, legal y ambiental, con indicadores financieros que respaldan la inversión (VAN positivo, TIR del 22.2 % y B/C de 1.14).
 - Concentrar el producto en el módulo Depósito, con una aplicación Android nativa y datos locales, simplificó la arquitectura y eliminó la dependencia de servidores propios y cuentas.
 - La arquitectura MVVM + DDD, documentada en los entregables FD03 y FD04, separa el dominio de Android y deja cada pantalla con un Screen y un ViewModel, lo que facilitó sumar el mapa de cisternas y el sensor IoT como paquetes nuevos sin cambiar el dominio del depósito.
-- El prototipo IoT (ESP32 + sensor ultrasónico + ThingSpeak) demuestra que el nivel del tanque puede medirse en lugar de solo estimarse, y que la aplicación lo integra con una simple lectura de una API REST.
+- El prototipo IoT (ESP32 + sensor ultrasónico + Firebase) demuestra que el nivel del tanque puede medirse en lugar de solo estimarse, y que la aplicación lo integra con una simple lectura de una API REST.
 - La privacidad por diseño —ningún dato del hogar sale del teléfono— alinea la solución con la Ley N.° 29733.
 
 ## Recomendaciones
