@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.Polygon
+import com.example.aguardapp.core.ui.theme.AguaClara
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Blanco
 import com.example.aguardapp.core.ui.theme.FuenteTexto
@@ -47,17 +48,18 @@ internal fun opacidadDelDistrito(puntaje: Double?, elegido: Boolean): Float = wh
 
 @Composable
 @GoogleMapComposable
-fun CapaDistritos(distritos: List<Distrito>, elegido: Distrito?, liga: List<FilaRanking>) {
+fun CapaDistritos(distritos: List<Distrito>, elegido: Distrito?, liga: List<FilaRanking>, conColores: Boolean) {
     distritos.forEach { distrito ->
         val estaElegido = distrito.ubigeo == elegido?.ubigeo
+        if (!conColores && !estaElegido) return@forEach
         val puntaje = liga.firstOrNull { it.ubigeo == distrito.ubigeo }?.puntaje
-        val color = colorDelDistrito(distrito.ubigeo)
+        val color = if (conColores) colorDelDistrito(distrito.ubigeo) else AguaClara
         distrito.poligonos.forEachIndexed { indice, poligono ->
             key(distrito.ubigeo, indice) {
                 Polygon(
                     points = poligono.map { LatLng(it.latitud, it.longitud) },
-                    fillColor = color.copy(alpha = opacidadDelDistrito(puntaje, estaElegido)),
-                    strokeColor = if (estaElegido) Blanco else color.copy(alpha = 0.9f),
+                    fillColor = if (conColores) color.copy(alpha = opacidadDelDistrito(puntaje, estaElegido)) else Color.Transparent,
+                    strokeColor = if (estaElegido && conColores) Blanco else color.copy(alpha = 0.9f),
                     strokeWidth = if (estaElegido) 7f else 4f
                 )
             }

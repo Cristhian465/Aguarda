@@ -73,6 +73,24 @@ fun BotonReportar(modifier: Modifier = Modifier, onClick: () -> Unit) {
     )
 }
 
+@Composable
+fun BotonColores(conColores: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Text(
+        textoDelBotonColores(conColores),
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (conColores) AguaMedia else Blanco)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        fontFamily = FuenteTexto,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        color = if (conColores) Blanco else AguaMedia
+    )
+}
+
+fun textoDelBotonColores(conColores: Boolean): String = if (conColores) "Ocultar colores" else "Colores"
+
 fun subtituloDe(cantidad: Int): String = when (cantidad) {
     0 -> "Sin puntos de reparto por ahora"
     1 -> "1 punto de reparto en Tacna"

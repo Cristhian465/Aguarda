@@ -61,6 +61,7 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
     }
     IconosClarosEnBarraDeEstado(claros = false)
     var pantallaCompleta by rememberSaveable { mutableStateOf(false) }
+    var conColores by rememberSaveable { mutableStateOf(false) }
     val salirDePantallaCompleta = {
         pantallaCompleta = false
         viewModel.onCerrarDistrito()
@@ -80,7 +81,7 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
             }
             val alcance = rememberCoroutineScope()
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                MapaDeCisternas(camara, uiState, marcadores, permisoConcedido, pantallaCompleta) { punto ->
+                MapaDeCisternas(camara, uiState, marcadores, permisoConcedido, pantallaCompleta, conColores) { punto ->
                     if (pantallaCompleta) viewModel.onTocarDistrito(punto) else pantallaCompleta = true
                 }
                 val bajoLaBarraDeEstado = if (pantallaCompleta) Modifier.statusBarsPadding() else Modifier
@@ -89,12 +90,18 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LeyendaDeEstados()
-                    if (pantallaCompleta) LeyendaDeDistritos(uiState.distritos)
+                    if (pantallaCompleta && conColores) LeyendaDeDistritos(uiState.distritos)
                 }
                 BotonReportar(
                     Modifier.align(Alignment.TopEnd).then(bajoLaBarraDeEstado).padding(top = 60.dp, end = 12.dp),
                     onClick = viewModel::onAbrirReporte
                 )
+                if (pantallaCompleta) {
+                    BotonColores(
+                        conColores,
+                        Modifier.align(Alignment.TopEnd).then(bajoLaBarraDeEstado).padding(top = 112.dp, end = 12.dp)
+                    ) { conColores = !conColores }
+                }
                 if (pantallaCompleta) {
                     Column(
                         Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 72.dp, bottom = 20.dp),
@@ -145,6 +152,7 @@ private fun MapaDeCisternas(
     marcadores: Map<String, MarkerState>,
     permisoConcedido: Boolean,
     pantallaCompleta: Boolean,
+    conColores: Boolean,
     onTocarMapa: (Coordenada) -> Unit
 ) {
     GoogleMap(
@@ -155,7 +163,7 @@ private fun MapaDeCisternas(
         properties = MapProperties(isMyLocationEnabled = permisoConcedido),
         uiSettings = MapUiSettings(myLocationButtonEnabled = permisoConcedido, mapToolbarEnabled = false)
     ) {
-        CapaDistritos(estado.distritos, estado.distritoElegido, estado.liga)
+        CapaDistritos(estado.distritos, estado.distritoElegido, estado.liga, conColores)
         estado.puntos.forEach { punto ->
             Marker(
                 state = marcadores.getValue(punto.id),
