@@ -3,7 +3,7 @@ package com.example.aguardapp.feature.liga
 import com.example.aguardapp.feature.liga.domain.FilaRanking
 import com.example.aguardapp.feature.eps.domain.MesRecibo
 import com.example.aguardapp.feature.eps.domain.ReciboGuardado
-import com.example.aguardapp.feature.liga.domain.duelosDeLaSemana
+import com.example.aguardapp.feature.liga.domain.duelosDelMes
 import com.example.aguardapp.feature.eps.domain.leerConsumoDelRecibo
 import com.example.aguardapp.feature.eps.domain.leerMesDelRecibo
 import kotlinx.datetime.LocalDate
@@ -65,28 +65,28 @@ class ReciboYDuelosTest {
 
     @Test
     fun sinDosDistritosConDatosNoHayDuelos() {
-        assertTrue(duelosDeLaSemana(listOf(fila("230101", 50.0), fila("230104", null)), LocalDate(2026, 11, 16)).isEmpty())
+        assertTrue(duelosDelMes(listOf(fila("230101", 50.0), fila("230104", null)), LocalDate(2026, 11, 1)).isEmpty())
     }
 
     @Test
     fun conNumeroImparUnDistritoDescansa() {
         val filas = listOf(fila("230101", 50.0), fila("230102", 60.0), fila("230104", 70.0))
-        assertEquals(1, duelosDeLaSemana(filas, LocalDate(2026, 11, 16)).size)
+        assertEquals(1, duelosDelMes(filas, LocalDate(2026, 11, 1)).size)
     }
 
     @Test
-    fun losRivalesCambianDeUnaSemanaAOtra() {
+    fun losRivalesCambianDeUnMesAOtro() {
         val filas = listOf(fila("230101", 50.0), fila("230102", 60.0), fila("230104", 70.0), fila("230108", 40.0))
-        val estaSemana = duelosDeLaSemana(filas, LocalDate(2026, 11, 16)).first().visitante.ubigeo
-        val siguiente = duelosDeLaSemana(filas, LocalDate(2026, 11, 23)).first().visitante.ubigeo
-        assertTrue(estaSemana != siguiente)
+        val esteMes = duelosDelMes(filas, LocalDate(2026, 11, 1)).first().visitante.ubigeo
+        val siguiente = duelosDelMes(filas, LocalDate(2026, 12, 1)).first().visitante.ubigeo
+        assertTrue(esteMes != siguiente)
     }
 
     @Test
     fun ganaElDeMayorPuntajeYElEmpateNoTieneGanador() {
-        val duelo = duelosDeLaSemana(listOf(fila("230101", 50.0), fila("230102", 60.0)), LocalDate(2026, 11, 16)).single()
+        val duelo = duelosDelMes(listOf(fila("230101", 50.0), fila("230102", 60.0)), LocalDate(2026, 11, 1)).single()
         assertEquals("230102", duelo.ganador?.ubigeo)
-        val empate = duelosDeLaSemana(listOf(fila("230101", 50.0), fila("230102", 50.0)), LocalDate(2026, 11, 16)).single()
+        val empate = duelosDelMes(listOf(fila("230101", 50.0), fila("230102", 50.0)), LocalDate(2026, 11, 1)).single()
         assertNull(empate.ganador)
     }
 }
