@@ -158,7 +158,7 @@ AguardApp/
 │               ├── 📁 bienvenida/         Pantalla de entrada (solo el primer uso)
 │               ├── 📁 deposito/           Depósito de agua del hogar (MVVM + DDD)
 │               ├── 📁 cortes/             Notificaciones de interrupciones consultadas por Retrofit
-│               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar
+│               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar, tendencia por regresión lineal
 │               ├── 📁 mapa/               Mapa de puntos de cisterna, distritos y reportes de vecinos (Google Maps)
 │               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (HTTP directo a ThingSpeak)
 │               ├── 📁 ahorro/             Retos, racha, calendario e insignias (SharedPreferences)
@@ -403,6 +403,9 @@ Si hay varios tipos de cambio se aplica el incremento mayor. La clasificación u
 El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Si falta el keystore, adjunta una APK de depuración como hasta ahora. Las publicaciones se procesan en cola. Los reintentos reutilizan el borrador de la misma versión y omiten un release ya publicado para ese commit.
 
 ## 📝 Changelog
+
+### 2026-12-01
+- [Agregado] Liga del Agua, tendencia y proyección del consumo: el gráfico "Tus litros por semana" ajusta una regresión lineal simple por mínimos cuadrados (`litros = a + b·semana`) sobre las semanas medidas de las últimas 6, cuando hay al menos 3 (`SEMANAS_MINIMAS_TENDENCIA`). La recta se dibuja punteada sobre las barras y una barra clara "Próx." muestra la proyección de la semana siguiente (nunca menor que 0). Debajo se lee la pendiente ("Vas bajando unos 5 L por semana", o "estable" si cambia menos de 1 L) y la bondad del ajuste con el coeficiente de determinación R²: clara desde 0.70, moderada desde 0.40 y débil por debajo. Las semanas sin medición no entran en el cálculo, pero conservan su lugar en el eje. Código nuevo: `TendenciaLitros.kt` (`tendenciaDe`); cambios en `GraficoSemanal.kt`. 9 pruebas unitarias nuevas en `TendenciaLitrosTest.kt`.
 
 ### 2026-11-27
 - [Cambiado] Widget del tanque separado en capas: `domain` (`EstadoTanque` y caso de uso `ObtenerEstadoTanque`, con las reglas puras `estadoTanque` y `estaConectado`) y `presentation` (`NivelTanqueReceiver`, `NivelTanqueWidget`, `ContenidoWidget` e `ImagenTanque`). El caso de uso se inyecta con Koin (`core/di/ModuloWidget.kt`). Fondo azul `#1B3554` liso con esquinas redondeadas, sin ondas. Pruebas en `EstadoTanqueTest`.
