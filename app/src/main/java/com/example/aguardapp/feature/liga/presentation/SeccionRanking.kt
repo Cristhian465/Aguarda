@@ -47,6 +47,7 @@ import com.example.aguardapp.feature.deposito.presentation.componentes.BotonSecu
 import com.example.aguardapp.feature.deposito.presentation.componentes.TarjetaBlanca
 import com.example.aguardapp.feature.liga.domain.FilaRanking
 import com.example.aguardapp.feature.liga.domain.HOGARES_MINIMOS
+import com.example.aguardapp.feature.liga.domain.nombreDelMes
 import com.example.aguardapp.feature.liga.domain.hogaresQueFaltan
 import com.example.aguardapp.feature.mapa.presentation.colorDelDistrito
 
@@ -119,8 +120,8 @@ private fun ContenidoDelRanking(estado: RankingLigaUiState, onSalir: () -> Unit)
             }
         }
         Detalle(
-            "El puntaje de un distrito es la mediana de sus hogares. Cada distrito necesita al menos " +
-                "$HOGARES_MINIMOS hogares para competir."
+            "${estado.mes?.let { "Ranking de ${nombreDelMes(it)}. " }.orEmpty()}El puntaje de un distrito es la mediana " +
+                "de sus hogares en el mes. Cada distrito necesita al menos $HOGARES_MINIMOS hogares para competir."
         )
         estado.error?.let { Text(it, fontFamily = FuenteTexto, fontSize = 13.sp, color = Coral) }
         BotonSecundario("Salir y borrar mis datos", onSalir, Modifier.padding(top = 4.dp))

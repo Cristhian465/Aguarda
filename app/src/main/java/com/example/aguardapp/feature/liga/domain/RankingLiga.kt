@@ -35,7 +35,7 @@ val FilaRanking.hogaresQueFaltan: Int get() = (HOGARES_MINIMOS - hogares).coerce
 interface RankingRepository {
     suspend fun enviar(envio: EnvioSemanal): Result<Unit>
 
-    suspend fun ranking(lunes: LocalDate): Result<List<PosicionDistrito>>
+    suspend fun ranking(mes: LocalDate): Result<List<PosicionDistrito>>
 
     suspend fun borrarMisDatos(token: String): Result<Unit>
 }

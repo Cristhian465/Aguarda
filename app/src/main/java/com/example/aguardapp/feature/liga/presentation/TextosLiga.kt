@@ -26,8 +26,8 @@ fun detalleDePuntaje(resumen: ResumenSemanal?): String =
 
 fun detalleDeDuelos(duelos: List<Duelo>): String = when (duelos.size) {
     0 -> "Aún sin duelos"
-    1 -> "1 duelo esta semana"
-    else -> "${duelos.size} duelos esta semana"
+    1 -> "1 duelo este mes"
+    else -> "${duelos.size} duelos este mes"
 }
 
 fun fraccionDelDuelo(puntosLocal: Double, puntosVisitante: Double): Float {

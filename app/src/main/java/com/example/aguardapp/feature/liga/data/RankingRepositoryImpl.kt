@@ -8,7 +8,7 @@ import retrofit2.Response
 import com.example.aguardapp.feature.liga.data.remote.BorrarDatosDto
 import com.example.aguardapp.feature.liga.data.remote.CLAVE_SUPABASE
 import com.example.aguardapp.feature.liga.data.remote.EnviarResumenDto
-import com.example.aguardapp.feature.liga.data.remote.RankingSemanaDto
+import com.example.aguardapp.feature.liga.data.remote.RankingMesDto
 import com.example.aguardapp.feature.liga.data.remote.SupabaseApi
 import com.example.aguardapp.feature.liga.domain.EnvioSemanal
 import com.example.aguardapp.feature.liga.domain.PosicionDistrito
@@ -23,8 +23,8 @@ class RankingRepositoryImpl(private val api: SupabaseApi, private val clave: Str
         servicio.enviarResumen(clave, autorizacion, cuerpo).exigirExito()
     }
 
-    override suspend fun ranking(lunes: LocalDate): Result<List<PosicionDistrito>> = llamar { servicio ->
-        val respuesta = servicio.rankingSemana(clave, autorizacion, RankingSemanaDto(lunes.toString()))
+    override suspend fun ranking(mes: LocalDate): Result<List<PosicionDistrito>> = llamar { servicio ->
+        val respuesta = servicio.rankingMes(clave, autorizacion, RankingMesDto(mes.toString()))
         respuesta.exigirExito()
         respuesta.body().orEmpty().map {
             PosicionDistrito(it.ubigeo, it.hogares, it.verificados, it.puntaje, it.litrosPersonaDia)
