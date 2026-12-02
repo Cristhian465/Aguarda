@@ -79,7 +79,7 @@ flowchart TD
 | ✂️ **Qué recortar** | Sugerencias de ahorro cuando el agua no alcanza hasta el próximo llenado |
 | 🏅 **Ahorro** | Marca los retos de hoy y consulta tu racha, calendario e insignias. El progreso se guarda en el teléfono. |
 | 🗺️ **Mapa de cisternas** | Puntos de reparto de agua en Tacna sobre Google Maps, con su horario y estado leídos de Supabase (tabla `punto_cisterna`), la lista de los más cercanos a tu ubicación el aviso "Antes de que se acabe", que te dice a qué cisterna ir antes de quedarte sin agua, y los límites reales de los distritos |
-| 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico, simulado en Wokwi) desde ThingSpeak y lo aplica como nivel actual |
+| 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico, simulado en Wokwi) desde Firebase y lo aplica como nivel actual |
 | 🔔 **Avisos** | Alerta dentro de la app si el agua no alcanza, si queda menos del 20 % o si falta registrar un llenado |
 | **Avisos EPS** | El módulo de Inicio muestra avisos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. Incluye búsqueda por calle o asociación, guía de sectores y enlace a la publicación original. |
 | 🧾 **Consulta integrada EPS (en validación)** | Vincula la cuenta, conserva la sesión cifrada y consulta el PDF del recibo mediante HTTP en la oficina virtual; extrae consumo, periodo y total con ML Kit dentro del teléfono. Validado con cuenta y recibo reales en el Samsung conectado. |
@@ -119,7 +119,7 @@ Según el Informe de Factibilidad **(FD01, Versión 1.0)**, el proyecto es viabl
 | **UI** | ![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Material 3](https://img.shields.io/badge/Material_3-757575?style=flat-square&logo=materialdesign&logoColor=white) · Jetpack Glance 1.1.1 (widget) · WorkManager 2.10.0 (notificaciones) |
 | **Base de datos** | ![Room](https://img.shields.io/badge/Room_(SQLite)-003B57?style=flat-square&logo=sqlite&logoColor=white) |
 | **Mapas** | ![Google Maps](https://img.shields.io/badge/Google_Maps_Compose-4285F4?style=flat-square&logo=googlemaps&logoColor=white) |
-| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) ![ThingSpeak](https://img.shields.io/badge/ThingSpeak-1D6FA5?style=flat-square) |
+| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black) |
 | **DI** | ![Koin](https://img.shields.io/badge/Koin-F5A623?style=flat-square) |
 | **API de cortes** | Python 3.11+, FastAPI, SQLite y lxml. Tesseract es opcional para avisos en imagen. |
 | **Fechas** | ![kotlinx.datetime](https://img.shields.io/badge/kotlinx.datetime-7F52FF?style=flat-square) |
@@ -160,7 +160,7 @@ AguardApp/
 │               ├── 📁 cortes/             Notificaciones de interrupciones consultadas por Retrofit
 │               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar, tendencia por regresión lineal
 │               ├── 📁 mapa/               Mapa de puntos de cisterna, distritos y reportes de vecinos (Google Maps)
-│               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (HTTP directo a ThingSpeak)
+│               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (Firebase Realtime Database por REST)
 │               ├── 📁 ahorro/             Retos, racha, calendario e insignias (SharedPreferences)
 │               ├── 📁 eps/                Consulta del portal, sesión cifrada y OCR del PDF
 │               ├── 📁 widget/             Widget 2x1 del nivel del tanque (Glance): domain · presentation
@@ -308,7 +308,7 @@ git clone https://github.com/tu-usuario/AguardApp.git
 # 2. Abrir en Android Studio
 
 # 3. Claves: ya están en el código, no hay que configurar nada.
-#    ThingSpeak (canal y clave de lectura) -> feature/sensor/data/remote/ThingSpeakApi.kt
+#    Firebase del sensor (URL de la base)  -> feature/sensor/data/remote/SensorTanqueApi.kt
 #    Supabase (URL y clave anon)           -> feature/liga/data/remote/SupabaseApi.kt
 #    Google Maps                           -> AndroidManifest.xml
 
@@ -409,6 +409,11 @@ El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTO
 - [Cambiado] Colores de los distritos en el mapa y en la Liga tomados de la paleta de la app (`core/ui/theme/Color.kt`) en lugar de colores saturados sueltos: Tacna `AguaProfunda`, Alto de la Alianza `AguaOla`, Ciudad Nueva `Ocre`, Pocollay `Agua` y Gregorio Albarracín `Coral`, de modo que los distritos vecinos se distingan; un distrito desconocido usa `Divisor`. Las medallas del ranking también usan la paleta (1.º `Ocre`, 2.º `AguaOla`, 3.º `AguaClara`) y el gris de la Liga es `Tenue`. Se elimina `VerdeLiga`, que no se usaba (`ColoresDeDistrito.kt`, `ColoresLiga.kt`).
 - [Cambiado] Liga del Agua, ranking mensual: el ranking de distritos y los duelos ya no se reinician cada lunes, sino cada mes. Los hogares siguen midiendo y enviando su resumen por semana (sin cambios en el puntaje ni en el gráfico); la nueva función `ranking_mes` de Supabase (`supabase/liga_ranking_mensual.sql`, se ejecuta una vez en el SQL Editor después de `liga_del_agua.sql`) junta las semanas cuyo lunes cae en el mes, cuenta cada hogar una vez (promedio de sus semanas y último distrito elegido) y mantiene la mediana, el doble peso de los verificados y el mínimo de 5 hogares. El mes lo decide el lunes de la semana en curso (`mesDeLaLiga`, `PeriodoLiga.kt`): del 30 nov al 6 dic se ve "Ranking de noviembre". Los duelos rotan rivales cada mes (`duelosDelMes`) y el mapa pinta los distritos con el mismo ranking mensual. `ranking_semana` sigue en Supabase para versiones anteriores de la app. 3 pruebas nuevas en `PeriodoLigaTest.kt`.
 - [Agregado] Liga del Agua, tendencia y proyección del consumo: el gráfico "Tus litros por semana" ajusta una regresión lineal simple por mínimos cuadrados (`litros = a + b·semana`) sobre las semanas medidas de las últimas 6, cuando hay al menos 3 (`SEMANAS_MINIMAS_TENDENCIA`). La recta se dibuja punteada sobre las barras y una barra clara "Próx." muestra la proyección de la semana siguiente (nunca menor que 0). Debajo se lee la pendiente ("Vas bajando unos 5 L por semana", o "estable" si cambia menos de 1 L) y la bondad del ajuste con el coeficiente de determinación R²: clara desde 0.70, moderada desde 0.40 y débil por debajo. Las semanas sin medición no entran en el cálculo, pero conservan su lugar en el eje. Código nuevo: `TendenciaLitros.kt` (`tendenciaDe`), `TendenciaEnGrafico.kt` (recta punteada y barra proyectada) y `TextosTendencia.kt` (textos de pendiente y R²); cambios en `GraficoSemanal.kt`. 9 pruebas unitarias nuevas en `TendenciaLitrosTest.kt`.
+
+### 2026-11-30
+- [Cambiado] El sensor del tanque lee los datos del ESP32 desde Firebase Realtime Database (API REST, sin SDK). `ThingSpeakApi` pasa a llamarse `SensorTanqueApi`: lee `tanque/ultima` (última lectura) y `tanque/lecturas` (historial para el detector de fugas), con los campos `porcentaje`, `distanciaCm` y `medidoEn` (milisegundos). La URL de la base va en la constante `URL_BASE_DATOS_SENSOR`; mientras esté vacía la tarjeta indica "El sensor del tanque aún no está configurado".
+- [Cambiado] `SensorRepositoryImpl` pide el historial en milisegundos; se eliminó la conversión de fechas al formato de ThingSpeak. Dominio, pantallas, widget y notificaciones no cambian.
+- [Cambiado] `iot/wokwi/sketch.ino` escribe cada medición en Firebase (`PUT tanque/ultima` y `POST tanque/lecturas`, con la hora del servidor). Reglas de la base en `iot/firebase/database.rules.json`. Prueba `SensorTanqueApiTest`.
 
 ### 2026-11-27
 - [Cambiado] Widget del tanque separado en capas: `domain` (`EstadoTanque` y caso de uso `ObtenerEstadoTanque`, con las reglas puras `estadoTanque` y `estaConectado`) y `presentation` (`NivelTanqueReceiver`, `NivelTanqueWidget`, `ContenidoWidget` e `ImagenTanque`). El caso de uso se inyecta con Koin (`core/di/ModuloWidget.kt`). Fondo azul `#1B3554` liso con esquinas redondeadas, sin ondas. Pruebas en `EstadoTanqueTest`.

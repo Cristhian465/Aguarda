@@ -50,7 +50,7 @@ flowchart TB
 
 ## 1.2. Alcance
 
-El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`). Depósito usa Room y Ahorro guarda sus retos por fecha con SharedPreferences. Google Maps permite mostrar los puntos de cisterna y ThingSpeak entrega las mediciones del sensor del tanque. El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
+El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`). Depósito usa Room y Ahorro guarda sus retos por fecha con SharedPreferences. Google Maps permite mostrar los puntos de cisterna y Firebase entrega las mediciones del sensor del tanque. El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
 
 ## 1.3. Definiciones, siglas y abreviaturas
 
@@ -66,7 +66,7 @@ El documento describe la arquitectura de AguardApp, una aplicación Android nati
 | Retrofit | Cliente HTTP para Android que convierte una API REST en una interfaz de Kotlin. |
 | IoT | Internet de las cosas: dispositivos físicos que envían datos por internet. |
 | ESP32 | Microcontrolador con WiFi que lee el sensor ultrasónico del tanque. |
-| ThingSpeak | Servicio en la nube que guarda las mediciones del sensor y las expone mediante una API REST. |
+| Firebase Realtime Database | Base de datos en la nube de Google donde el ESP32 guarda las mediciones del sensor; la aplicación las lee mediante su API REST. |
 | UiState | Clase de datos con todo lo que una pantalla necesita mostrar. |
 | QA | Quality Attribute (atributo de calidad del software). |
 
@@ -112,8 +112,8 @@ El documento se organiza en cuatro secciones: introducción; objetivos y restric
 
 - La gestión del depósito debe funcionar sin conexión, con la base de datos local como única fuente de verdad.
 - El dominio (`domain/`) no puede depender de Android, Room ni Koin: es Kotlin puro.
-- Solo se usan tecnologías gratuitas; no hay backend propio. Los únicos servicios externos son Google Maps y ThingSpeak, usados dentro de su cuota gratuita y solo para leer datos.
-- Las claves de los servicios externos están en el código: la de Google Maps en `AndroidManifest.xml`, el canal y la clave de lectura de ThingSpeak en `ThingSpeakApi.kt`, y la URL y la clave anon de Supabase en `SupabaseApi.kt`. No se usa `BuildConfig` ni archivos de propiedades.
+- Solo se usan tecnologías gratuitas; no hay backend propio. Los únicos servicios externos son Google Maps y Firebase, usados dentro de su cuota gratuita y solo para leer datos.
+- Las claves de los servicios externos están en el código: la de Google Maps en `AndroidManifest.xml`, la URL de la base de datos de Firebase del sensor en `SensorTanqueApi.kt`, y la URL y la clave anon de Supabase en `SupabaseApi.kt`. No se usa `BuildConfig` ni archivos de propiedades.
 - El esquema de Room se exporta en `app/schemas/`. El historial de Ahorro se guarda en las preferencias privadas del teléfono.
 - Las pantallas no contienen lógica de negocio: solo pintan el `UiState` y llaman funciones del ViewModel.
 
@@ -123,7 +123,7 @@ El documento se organiza en cuatro secciones: introducción; objetivos y restric
 
 ## 3.1. Vista de casos de uso
 
-El actor principal es el jefe de hogar, que usa la aplicación en su propio teléfono. El sensor del tanque (un ESP32 que publica sus mediciones en ThingSpeak) participa como actor secundario en la consulta del nivel del sensor.
+El actor principal es el jefe de hogar, que usa la aplicación en su propio teléfono. El sensor del tanque (un ESP32 que publica sus mediciones en Firebase) participa como actor secundario en la consulta del nivel del sensor.
 
 ```mermaid
 flowchart LR
@@ -141,7 +141,7 @@ flowchart LR
       U9((Consultar el nivel del sensor))
     end
 
-    SEN[Sensor del tanque: ESP32 + ThingSpeak]
+    SEN[Sensor del tanque: ESP32 + Firebase]
 
     JH --> U1
     JH --> U2
@@ -509,12 +509,12 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant ESP as ESP32 + HC-SR04
-    participant TS as ThingSpeak
+    participant TS as Firebase
     participant DS as DepositoScreen
     participant TSE as TarjetaSensor
     participant VM as SensorViewModel
     participant SR as SensorRepositoryImpl
-    participant API as ThingSpeakApi (HTTP directo)
+    participant API as SensorTanqueApi (HTTP directo)
     participant R as DepositoRepository
     loop Cada 20 s
         ESP->>TS: GET /update (field1 = %, field2 = cm)
@@ -647,7 +647,7 @@ classDiagram
       +ultimaLectura() Result~LecturaSensor~
     }
     class SensorRepositoryImpl
-    class ThingSpeakApi {
+    class SensorTanqueApi {
       +ultimaLectura() LecturaSensor?
       +historial(desde, hasta) List~LecturaSensor~
     }
@@ -679,7 +679,7 @@ classDiagram
     MapaRepositoryImpl ..|> MapaRepository
     MapaViewModel --> MapaRepository
     SensorRepositoryImpl ..|> SensorRepository
-    SensorRepositoryImpl --> ThingSpeakApi
+    SensorRepositoryImpl --> SensorTanqueApi
     SensorViewModel --> SensorRepository
     SensorViewModel --> DepositoRepository
 ```
@@ -755,7 +755,7 @@ flowchart LR
       ROOM[local: Room DAO y entidades]
       MIMPL[MapaRepositoryImpl: puntos de prueba]
       SIMPL[SensorRepositoryImpl]
-      API[remote: ThingSpeakApi con HttpURLConnection]
+      API[remote: SensorTanqueApi con HttpURLConnection]
     end
 
     UI --> VM
@@ -795,7 +795,7 @@ app/src/main/java/com/example/aguardapp/
     │   └── presentation/  MapaScreen · MapaViewModel
     └── sensor/
         ├── domain/   model/ (LecturaSensor) · repository/
-        ├── data/     SensorRepositoryImpl · remote/ThingSpeakApi
+        ├── data/     SensorRepositoryImpl · remote/SensorTanqueApi
         └── presentation/  TarjetaSensor · SensorViewModel
 ```
 
@@ -818,7 +818,7 @@ flowchart LR
       LOCAL[(SQLite: aguardapp.db)]
     end
     GMAPS[(Servidores de Google Maps)]
-    TS[(ThingSpeak: canal del sensor)]
+    TS[(Firebase: base de datos del sensor)]
 
     UI --> VM
     UI --> MAPS
@@ -832,9 +832,9 @@ flowchart LR
     MAPS -- HTTPS --> GMAPS
 ```
 
-> Además de Google Maps y ThingSpeak, la aplicación incluye ranking opcional y un conector EPS en validación. EPS recibe las credenciales para el acceso HTTP, sin cifrado en tránsito; la contraseña no se guarda y el PDF se procesa localmente. La gestión del depósito permanece local.
+> Además de Google Maps y Firebase, la aplicación incluye ranking opcional y un conector EPS en validación. EPS recibe las credenciales para el acceso HTTP, sin cifrado en tránsito; la contraseña no se guarda y el PDF se procesa localmente. La gestión del depósito permanece local.
 
-**Inyección de dependencias:** Koin (`core/di/AppModule.kt`) se organiza en tres módulos. `moduloApp` registra el `Reloj`, el `UsuarioDao`, el `DepositoRepository` y el `MapaRepository`; `moduloRed` registra el `SensorRepository` con una `ThingSpeakApi`, que hace un GET directo a la URL del canal (con la clave de lectura incluida), y el cliente Retrofit de la ANA; y `moduloViewModels` registra todos los ViewModels, que cada pantalla obtiene con `koinViewModel()`. El tipo de llenado (completo o parcial) llega a `RegistrarLlenadoViewModel` con `parametersOf`. Antes de iniciar Koin, `iniciarAplicacion` crea la base de datos y el usuario local. Los casos de uso no tienen estado y cada ViewModel o el repositorio los crea directamente.
+**Inyección de dependencias:** Koin (`core/di/AppModule.kt`) se organiza en tres módulos. `moduloApp` registra el `Reloj`, el `UsuarioDao`, el `DepositoRepository` y el `MapaRepository`; `moduloRed` registra el `SensorRepository` con una `SensorTanqueApi`, que hace un GET directo a la URL del canal (con la clave de lectura incluida), y el cliente Retrofit de la ANA; y `moduloViewModels` registra todos los ViewModels, que cada pantalla obtiene con `koinViewModel()`. El tipo de llenado (completo o parcial) llega a `RegistrarLlenadoViewModel` con `parametersOf`. Antes de iniciar Koin, `iniciarAplicacion` crea la base de datos y el usuario local. Los casos de uso no tienen estado y cada ViewModel o el repositorio los crea directamente.
 
 ## 3.4. Vista de procesos
 
@@ -861,7 +861,7 @@ flowchart TD
     K -- Tarjeta Mapa --> P[Mostrar los puntos de cisterna en Google Maps]
     K -- Editar hogar --> F
     K -- Ninguna, pasa un minuto --> H
-    G -. en paralelo, cada 20 s .-> S1[Consultar el sensor en ThingSpeak]
+    G -. en paralelo, cada 20 s .-> S1[Consultar el sensor en Firebase]
     S1 --> S2{¿Lectura más reciente que el último nivel?}
     S2 -- Sí --> L
     S2 -- No --> J
@@ -894,14 +894,14 @@ flowchart TB
     subgraph CLOUD[Internet]
       direction LR
       GM[(Google Maps Platform)]
-      TS[(ThingSpeak: canal del sensor)]
+      TS[(Firebase: base de datos del sensor)]
     end
     APP -- HTTPS: mapa --> GM
     APP -- HTTPS: último dato --> TS
     ESP -- WiFi, HTTP cada 20 s --> TS
 ```
 
-La aplicación se distribuye como un único APK y no requiere servidor propio ni cuenta de usuario. La gestión del depósito funciona sin internet; el mapa necesita conexión para cargar las calles y el sensor para leer su último dato. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04, simulado en Wokwi, que mide la distancia hasta el agua, calcula el porcentaje de llenado y lo publica en un canal de ThingSpeak (campo 1: porcentaje; campo 2: distancia en cm).
+La aplicación se distribuye como un único APK y no requiere servidor propio ni cuenta de usuario. La gestión del depósito funciona sin internet; el mapa necesita conexión para cargar las calles y el sensor para leer su último dato. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04, simulado en Wokwi, que mide la distancia hasta el agua, calcula el porcentaje de llenado y lo publica en un canal de Firebase (campo 1: porcentaje; campo 2: distancia en cm).
 
 ---
 
@@ -946,7 +946,7 @@ El dominio es Kotlin puro y no depende de Android, por lo que puede probarse con
 
 ## 4.6. Otros escenarios
 
-**Privacidad:** la aplicación solo declara en el `AndroidManifest.xml` los permisos de internet (para el mapa y el sensor) y de ubicación (para mostrar al usuario en el mapa; se pide al abrirlo y puede negarse). El depósito permanece local. La consulta EPS envía las credenciales únicamente a su portal HTTP (sin cifrado en tránsito) y el ranking requiere consentimiento para los datos anónimos; el documento EPS se procesa dentro del teléfono. Las claves de Google Maps, ThingSpeak (solo lectura) y Supabase (clave anon) están en el código del repositorio privado. El respaldo automático de Android está desactivado (`allowBackup="false"`, y `backup_rules.xml` y `data_extraction_rules.xml` excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono. El consentimiento de la bienvenida empieza sin marcar: el usuario debe aceptarlo de forma explícita.
+**Privacidad:** la aplicación solo declara en el `AndroidManifest.xml` los permisos de internet (para el mapa y el sensor) y de ubicación (para mostrar al usuario en el mapa; se pide al abrirlo y puede negarse). El depósito permanece local. La consulta EPS envía las credenciales únicamente a su portal HTTP (sin cifrado en tránsito) y el ranking requiere consentimiento para los datos anónimos; el documento EPS se procesa dentro del teléfono. Las claves de Google Maps, Firebase (solo lectura) y Supabase (clave anon) están en el código del repositorio privado. El respaldo automático de Android está desactivado (`allowBackup="false"`, y `backup_rules.xml` y `data_extraction_rules.xml` excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono. El consentimiento de la bienvenida empieza sin marcar: el usuario debe aceptarlo de forma explícita.
 
 
 ## Actualización arquitectónica — 18/11/2026: conector EPS
