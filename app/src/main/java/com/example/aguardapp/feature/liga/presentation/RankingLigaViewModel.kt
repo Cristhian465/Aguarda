@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import com.example.aguardapp.feature.liga.data.PreferenciasLiga
 import com.example.aguardapp.feature.liga.data.ResumenDelHogar
@@ -16,8 +17,8 @@ import com.example.aguardapp.feature.liga.domain.EnvioSemanal
 import com.example.aguardapp.feature.liga.domain.FilaRanking
 import com.example.aguardapp.feature.liga.domain.RankingRepository
 import com.example.aguardapp.feature.liga.domain.armarRanking
-import com.example.aguardapp.feature.liga.domain.duelosDeLaSemana
-import com.example.aguardapp.feature.liga.domain.lunesDe
+import com.example.aguardapp.feature.liga.domain.duelosDelMes
+import com.example.aguardapp.feature.liga.domain.mesDeLaLiga
 import com.example.aguardapp.feature.mapa.domain.model.distritoDe
 import com.example.aguardapp.feature.mapa.domain.repository.DistritosRepository
 import com.example.aguardapp.feature.mapa.domain.repository.UbicacionRepository
@@ -28,6 +29,7 @@ data class RankingLigaUiState(
     val ubigeoElegido: String? = null,
     val filas: List<FilaRanking> = emptyList(),
     val duelos: List<Duelo> = emptyList(),
+    val mes: LocalDate? = null,
     val error: String? = null
 )
 
@@ -80,14 +82,15 @@ class RankingLigaViewModel(
 
     fun actualizar() {
         viewModelScope.launch {
-            val lunes = lunesDe(ahora().date)
+            val mes = mesDeLaLiga(ahora().date)
             val envio = if (preferencias.participa) enviarResumen() else Result.success(Unit)
-            val posiciones = ranking.ranking(lunes)
+            val posiciones = ranking.ranking(mes)
             _uiState.update { estado ->
                 val filas = posiciones.getOrNull()?.let { armarRanking(estado.distritos, it) } ?: estado.filas
                 estado.copy(
                     filas = filas,
-                    duelos = duelosDeLaSemana(filas, lunes),
+                    duelos = duelosDelMes(filas, mes),
+                    mes = mes,
                     error = (posiciones.exceptionOrNull() ?: envio.exceptionOrNull())?.message
                 )
             }

@@ -15,7 +15,7 @@ import com.example.aguardapp.feature.deposito.domain.usecase.CalcularDeficit
 import com.example.aguardapp.feature.liga.domain.FilaRanking
 import com.example.aguardapp.feature.liga.domain.RankingRepository
 import com.example.aguardapp.feature.liga.domain.armarRanking
-import com.example.aguardapp.feature.liga.domain.lunesDe
+import com.example.aguardapp.feature.liga.domain.mesDeLaLiga
 import com.example.aguardapp.feature.mapa.domain.model.CisternaCercana
 import com.example.aguardapp.feature.mapa.domain.model.Coordenada
 import com.example.aguardapp.feature.mapa.domain.model.Distrito
@@ -140,7 +140,7 @@ class MapaViewModel(
     fun onRefrescarLiga() {
         viewModelScope.launch {
             carga.join()
-            val posiciones = ranking.ranking(lunesDe(ahora().date)).getOrNull() ?: return@launch
+            val posiciones = ranking.ranking(mesDeLaLiga(ahora().date)).getOrNull() ?: return@launch
             actualizar { it.copy(liga = armarRanking(it.distritos.map { d -> d.ubigeo to d.nombre }, posiciones)) }
         }
     }

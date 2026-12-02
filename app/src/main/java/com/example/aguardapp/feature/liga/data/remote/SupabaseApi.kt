@@ -18,11 +18,11 @@ interface SupabaseApi {
         @Body cuerpo: EnviarResumenDto
     ): Response<Unit>
 
-    @POST("rest/v1/rpc/ranking_semana")
-    suspend fun rankingSemana(
+    @POST("rest/v1/rpc/ranking_mes")
+    suspend fun rankingMes(
         @Header("apikey") clave: String,
         @Header("Authorization") autorizacion: String,
-        @Body cuerpo: RankingSemanaDto
+        @Body cuerpo: RankingMesDto
     ): Response<List<PosicionDistritoDto>>
 
     @POST("rest/v1/rpc/borrar_mis_datos")
@@ -42,7 +42,7 @@ data class EnviarResumenDto(
     @SerializedName("p_verificado") val verificado: Boolean
 )
 
-data class RankingSemanaDto(@SerializedName("p_semana") val semana: String)
+data class RankingMesDto(@SerializedName("p_mes") val mes: String)
 
 data class BorrarDatosDto(@SerializedName("p_token") val token: String)
 

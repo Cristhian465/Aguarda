@@ -1,12 +1,15 @@
 package com.example.aguardapp.feature.liga.presentation
 
 import androidx.compose.ui.graphics.Color
+import com.example.aguardapp.core.ui.theme.AguaClara
+import com.example.aguardapp.core.ui.theme.AguaOla
+import com.example.aguardapp.core.ui.theme.Ocre
+import com.example.aguardapp.core.ui.theme.Tenue
 
-val Oro = Color(0xFFF4C430)
-val Plata = Color(0xFFC0C8D0)
-val Bronce = Color(0xFFD08A4E)
-val VerdeLiga = Color(0xFF2E9E6B)
-val GrisLiga = Color(0xFFE5EFF7)
+val Oro = Ocre
+val Plata = AguaOla
+val Bronce = AguaClara
+val GrisLiga = Tenue
 
 fun colorDeMedalla(puesto: Int?): Color = when (puesto) {
     1 -> Oro

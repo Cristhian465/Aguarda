@@ -39,11 +39,11 @@ fun TarjetaDuelos(duelos: List<Duelo>, miUbigeo: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (duelos.isEmpty()) {
             TarjetaBlanca {
-                Titulo("Duelos de la semana")
+                Titulo("Duelos del mes")
                 Detalle("Los duelos empiezan cuando dos distritos lleguen a $HOGARES_MINIMOS hogares.")
             }
         } else {
-            Detalle("Cada semana los distritos que ya compiten se enfrentan; los rivales cambian.")
+            Detalle("Cada mes los distritos que ya compiten se enfrentan; los rivales cambian.")
             duelos.forEach { TarjetaDeDuelo(it, miUbigeo) }
         }
     }
