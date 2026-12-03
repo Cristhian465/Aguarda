@@ -2,6 +2,7 @@ package com.example.aguardapp.feature.notificaciones.domain.usecase
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.datetime.LocalDateTime
+import com.example.aguardapp.feature.notificaciones.domain.model.AvisoReciente
 import com.example.aguardapp.feature.notificaciones.domain.model.Revision
 import com.example.aguardapp.feature.notificaciones.domain.repository.EstadoNotificacionesRepository
 import com.example.aguardapp.feature.notificaciones.domain.repository.FuentesNotificaciones
@@ -13,12 +14,17 @@ class RevisarNotificaciones(
     private val notificador: Notificador,
     private val ahora: () -> LocalDateTime
 ) {
-    suspend operator fun invoke() {
+    suspend operator fun invoke() = revisar(obtener { fuentes.nivelActual() }, obtener { fuentes.avisoMasReciente() })
+
+    suspend fun soloNivelDelDeposito() = revisar(obtener { fuentes.nivelDeposito() }, aviso = null)
+
+    private suspend fun revisar(porcentaje: Double?, aviso: AvisoReciente?) {
         val momento = ahora()
         val revision = Revision(
-            nivel = obtener { fuentes.nivelActual() },
-            aviso = obtener { fuentes.avisoMasReciente() },
+            porcentaje = porcentaje,
+            aviso = aviso,
             racha = fuentes.racha(momento.date),
+            horaLlenado = obtener { fuentes.horaLlenado() },
             ahora = momento
         )
         val resultado = evaluarNotificaciones(revision, estados.leer())

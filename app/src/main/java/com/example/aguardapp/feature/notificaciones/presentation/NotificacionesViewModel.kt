@@ -21,7 +21,7 @@ class NotificacionesViewModel(
             Notificacion(
                 TipoNotificacion.AGUA_REGRESO,
                 "Así te avisará Aguarda",
-                "Recibirás avisos cuando vuelva el agua, cuando tu tanque se llene o baje al 20 %, cuando salga un aviso nuevo y para continuar tu racha."
+                "Recibirás avisos cuando vuelva el agua, cuando tu tanque baje al 20 %, cuando salga un aviso nuevo y para continuar tu racha."
             )
         )
     }
@@ -32,8 +32,7 @@ class NotificacionesViewModel(
 }
 
 fun notificacionDePrueba(tipo: TipoNotificacion): Notificacion = when (tipo) {
-    TipoNotificacion.AGUA_REGRESO -> Notificacion(tipo, "Volvió el agua", "Tu tanque se está llenando: va en 35 %.")
-    TipoNotificacion.TANQUE_LLENO -> Notificacion(tipo, "Tanque lleno", "Tu tanque llegó al 97 %. Ya puedes cerrar la llave.")
+    TipoNotificacion.AGUA_REGRESO -> Notificacion(tipo, "Volvió el agua", "Tu tanque está subiendo: va en 35 %.")
     TipoNotificacion.TANQUE_BAJO -> Notificacion(tipo, "Tu tanque está al 20 %", "Queda poca agua: cuida el consumo hasta el próximo llenado.")
     TipoNotificacion.NUEVO_AVISO -> Notificacion(tipo, "Nuevo aviso · EPS Tacna", "Corte de agua programado por mantenimiento en tu sector.")
     TipoNotificacion.RACHA -> Notificacion(tipo, "No pierdas tu racha de 4 días", "Marca hoy al menos un reto de ahorro para continuarla.")

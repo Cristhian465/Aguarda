@@ -32,7 +32,6 @@ import com.example.aguardapp.feature.notificaciones.domain.model.TipoNotificacio
 
 private val PRUEBAS = listOf(
     TipoNotificacion.AGUA_REGRESO to "Volvió el agua",
-    TipoNotificacion.TANQUE_LLENO to "Tanque lleno",
     TipoNotificacion.TANQUE_BAJO to "Tanque al 20 %",
     TipoNotificacion.NUEVO_AVISO to "Nuevo aviso",
     TipoNotificacion.RACHA to "Racha"

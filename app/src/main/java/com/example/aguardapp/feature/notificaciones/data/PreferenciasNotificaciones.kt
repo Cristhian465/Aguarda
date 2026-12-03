@@ -13,17 +13,20 @@ class PreferenciasNotificaciones(private val preferencias: SharedPreferences) : 
 
     override fun leer() = EstadoNotificaciones(
         ultimoPorcentaje = preferencias.getString(ULTIMO_PORCENTAJE, null)?.toDoubleOrNull(),
-        ultimoDelSensor = preferencias.getBoolean(ULTIMO_DEL_SENSOR, false),
-        llenandose = preferencias.getBoolean(LLENANDOSE, false),
+        bajoAvisado = preferencias.getBoolean(BAJO_AVISADO, false),
+        subiendo = preferencias.getBoolean(SUBIENDO, false),
         ultimoAvisoId = preferencias.getString(ULTIMO_AVISO, null),
-        rachaRecordadaEl = preferencias.getString(RACHA_RECORDADA, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        rachaRecordadaEl = fecha(RACHA_RECORDADA)
     )
+
+    private fun fecha(clave: String): LocalDate? =
+        preferencias.getString(clave, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     override fun guardar(estado: EstadoNotificaciones) {
         preferencias.edit {
             putString(ULTIMO_PORCENTAJE, estado.ultimoPorcentaje?.toString())
-            putBoolean(ULTIMO_DEL_SENSOR, estado.ultimoDelSensor)
-            putBoolean(LLENANDOSE, estado.llenandose)
+            putBoolean(BAJO_AVISADO, estado.bajoAvisado)
+            putBoolean(SUBIENDO, estado.subiendo)
             putString(ULTIMO_AVISO, estado.ultimoAvisoId)
             putString(RACHA_RECORDADA, estado.rachaRecordadaEl?.toString())
         }
@@ -32,8 +35,8 @@ class PreferenciasNotificaciones(private val preferencias: SharedPreferences) : 
     private companion object {
         const val PERMISO_SOLICITADO = "permiso_solicitado"
         const val ULTIMO_PORCENTAJE = "ultimo_porcentaje"
-        const val ULTIMO_DEL_SENSOR = "ultimo_del_sensor"
-        const val LLENANDOSE = "llenandose"
+        const val BAJO_AVISADO = "bajo_avisado"
+        const val SUBIENDO = "subiendo"
         const val ULTIMO_AVISO = "ultimo_aviso"
         const val RACHA_RECORDADA = "racha_recordada"
     }

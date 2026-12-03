@@ -20,13 +20,13 @@ import com.example.aguardapp.feature.notificaciones.domain.model.TipoNotificacio
 import com.example.aguardapp.feature.notificaciones.domain.repository.Notificador
 
 enum class CanalNotificacion(val id: String, val nombre: String, val descripcion: String, val importancia: Int) {
-    TANQUE("tanque", "Mi tanque", "Regreso del agua, tanque lleno y tanque bajo", NotificationManagerCompat.IMPORTANCE_HIGH),
+    TANQUE("tanque", "Mi tanque", "Regreso del agua y tanque bajo", NotificationManagerCompat.IMPORTANCE_HIGH),
     AVISOS("avisos", "Avisos de agua", "Cortes y comunicados recién publicados", NotificationManagerCompat.IMPORTANCE_DEFAULT),
     AHORRO("ahorro", "Ahorro", "Recordatorio para no perder tu racha", NotificationManagerCompat.IMPORTANCE_DEFAULT)
 }
 
 fun canalDe(tipo: TipoNotificacion) = when (tipo) {
-    TipoNotificacion.AGUA_REGRESO, TipoNotificacion.TANQUE_LLENO, TipoNotificacion.TANQUE_BAJO -> CanalNotificacion.TANQUE
+    TipoNotificacion.AGUA_REGRESO, TipoNotificacion.TANQUE_BAJO -> CanalNotificacion.TANQUE
     TipoNotificacion.NUEVO_AVISO -> CanalNotificacion.AVISOS
     TipoNotificacion.RACHA -> CanalNotificacion.AHORRO
 }
