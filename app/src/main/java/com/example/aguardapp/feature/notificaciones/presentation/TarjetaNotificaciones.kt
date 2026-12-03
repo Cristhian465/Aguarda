@@ -77,7 +77,7 @@ fun TarjetaNotificaciones(viewModel: NotificacionesViewModel = koinViewModel()) 
                 }
             }
             Text(
-                "Te avisamos aunque la app esté cerrada: cuando vuelve el agua, cuando tu tanque se llena o baja al 20 %, cuando sale un aviso nuevo y para que no pierdas tu racha.",
+                "Te avisamos aunque la app esté cerrada: cuando vuelve el agua a tu tanque, cuando baja al 20 %, cuando sale un aviso nuevo y para que no pierdas tu racha.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TintaSuave
             )
