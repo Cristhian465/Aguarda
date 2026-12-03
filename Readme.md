@@ -404,6 +404,9 @@ El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTO
 
 ## 📝 Changelog
 
+### 2026-12-03
+- [Cambiado] Mapa, pantalla "Puntos de cisterna": ahora se desplaza la pantalla completa (mapa y lista juntos) y no solo la lista, que antes quedaba limitada a 280 dp. El mapa ocupa el 55 % del alto disponible y sube al deslizar; al tocar una cisterna de la lista, la pantalla vuelve arriba y el mapa se centra en ella. La pantalla completa del mapa no cambia (`MapaScreen.kt`, `ListaCisternas.kt`).
+
 ### 2026-12-01
 - [Cambiado] Mapa, colores de distritos opcionales: por defecto el mapa ya no pinta los distritos; solo se marca en celeste (`AguaClara`) el borde del distrito que se toca para ver su tarjeta. En pantalla completa, el botón "Colores" (debajo de "Reportar") muestra los colores de la Liga y la leyenda de distritos, y "Ocultar colores" los quita. La elección dura mientras la pantalla del mapa esté abierta (`BotonColores` en `ControlesMapa.kt`, parámetro `conColores` en `CapaDistritos`). Prueba nueva en `BotonColoresTest.kt`.
 - [Cambiado] Colores de los distritos en el mapa y en la Liga tomados de la paleta de la app (`core/ui/theme/Color.kt`) en lugar de colores saturados sueltos: Tacna `AguaProfunda`, Alto de la Alianza `AguaOla`, Ciudad Nueva `Ocre`, Pocollay `Agua` y Gregorio Albarracín `Coral`, de modo que los distritos vecinos se distingan; un distrito desconocido usa `Divisor`. Las medallas del ranking también usan la paleta (1.º `Ocre`, 2.º `AguaOla`, 3.º `AguaClara`) y el gris de la Liga es `Tenue`. Se elimina `VerdeLiga`, que no se usaba (`ColoresDeDistrito.kt`, `ColoresLiga.kt`).
