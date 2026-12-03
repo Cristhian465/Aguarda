@@ -405,6 +405,7 @@ El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTO
 ## 📝 Changelog
 
 ### 2026-12-03
+- [Agregado] Inicio: sección temporal "Pruebas de notificaciones" con cinco botones (Volvió el agua, Tanque lleno, Tanque al 20 %, Nuevo aviso y Racha) que envían una notificación de ejemplo por el mismo `Notificador` del módulo `feature/notificaciones`. Si falta el permiso (Android 13+), el botón lo pide primero. Ejemplos en `notificacionDePrueba()` (`NotificacionesViewModel`); componente `PruebasNotificaciones`; prueba `NotificacionDePruebaTest`.
 - [Cambiado] Mapa, pantalla "Puntos de cisterna": ahora se desplaza la pantalla completa (mapa y lista juntos) y no solo la lista, que antes quedaba limitada a 280 dp. El mapa ocupa el 55 % del alto disponible y sube al deslizar; al tocar una cisterna de la lista, la pantalla vuelve arriba y el mapa se centra en ella. La pantalla completa del mapa no cambia (`MapaScreen.kt`, `ListaCisternas.kt`).
 
 ### 2026-12-01
