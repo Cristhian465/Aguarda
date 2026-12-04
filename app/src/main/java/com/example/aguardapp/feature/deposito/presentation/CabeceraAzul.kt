@@ -1,5 +1,9 @@
 package com.example.aguardapp.feature.deposito.presentation
 
+import com.example.aguardapp.core.ui.componentes.escalaAlPresionar
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import com.example.aguardapp.core.ui.theme.AguaClara
 import com.example.aguardapp.R
 import androidx.compose.ui.res.painterResource
@@ -43,15 +47,15 @@ internal fun CabeceraAzul(
     IconosClarosEnBarraDeEstado(claros = true)
     Column(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
             .background(AguaMedia)
             .statusBarsPadding()
             .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = espacioInferior)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val fuente = remember { MutableInteractionSource() }
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(Blanco.copy(alpha = 0.14f))
-                    .clickable(role = Role.Button, onClick = onVolver),
+                Modifier.size(48.dp).escalaAlPresionar(fuente).clip(CircleShape).background(Blanco.copy(alpha = 0.14f))
+                    .clickable(fuente, LocalIndication.current, role = Role.Button, onClick = onVolver),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(painterResource(R.drawable.ic_atras), contentDescription = "Volver a Inicio", modifier = Modifier.size(22.dp), tint = Blanco)

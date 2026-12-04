@@ -70,7 +70,7 @@ El desarrollo de AguardApp se justifica por la necesidad de que cada hogar conoz
 - Declaración de "me quedé sin agua", con la que la aplicación aprende el consumo real.
 - Avisos dentro de la aplicación cuando el agua no alcanza hasta el próximo llenado, cuando el nivel baja del 20 % o cuando aún no se registró ningún llenado.
 - Mapa de los puntos de reparto de agua en cisterna de Tacna, con su horario y estado.
-- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico, prototipo simulado en Wokwi) que publica sus mediciones en Firebase.
+- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico) que publica sus mediciones en Firebase o las envía directo al teléfono por Bluetooth Low Energy cuando no hay WiFi.
 - Guardián del Agua con represa evolutiva, mascota, misiones adaptativas, progreso familiar y modo concurso.
 - Gestión del depósito 100 % sin conexión con una base de datos local (Room / SQLite); mapa, sensor, ranking opcional y consulta EPS usan internet.
 
@@ -154,7 +154,7 @@ La solución se construye con un conjunto de tecnologías gratuitas, en su mayor
 | Segundo plano y notificaciones | WorkManager (work-runtime-ktx) y NotificationCompat | Revisión periódica cada 30 min que publica notificaciones aunque la app esté cerrada, en tres canales (Mi tanque, Avisos de agua, Ahorro). |
 | Widget | Jetpack Glance (glance-appwidget) | Widget 2x1 de pantalla de inicio con el nivel del tanque. |
 | Red | HttpURLConnection + org.json; Retrofit + Gson | El último dato del sensor se lee con un GET directo a Firebase; Retrofit se usa para la ANA y Supabase. |
-| IoT | ESP32 + sensor ultrasónico HC-SR04 (simulado en Wokwi) y Firebase | El ESP32 mide el nivel del tanque y lo publica cada 20 s en un canal de Firebase. |
+| IoT | ESP32 + sensor ultrasónico HC-SR04, Firebase y Bluetooth Low Energy | El ESP32 mide el nivel del tanque y lo publica cada 20 s en un canal de Firebase. |
 
 La arquitectura general de la solución se muestra a continuación:
 
@@ -170,7 +170,7 @@ flowchart LR
     end
     GM[("Google Maps")]
     TS[("Firebase")]
-    ESP["ESP32 + HC-SR04<br/>(tanque, simulado en Wokwi)"]
+    ESP["ESP32 + HC-SR04<br/>(tanque)"]
 
     PRES --> DOM
     DAT -. implementa .-> DOM
@@ -217,7 +217,7 @@ Durante la implementación se tomaron estas decisiones:
 7. **Base de datos versión 3:** se agregó la tabla `plan_recortes` para guardar los recortes elegidos hasta el próximo llenado. El paso de la versión 2 a la 3 usa una migración automática de Room (`AutoMigration`) que conserva los datos; solo si falta una migración, Room recrea la base. Los esquemas de cada versión se exportan en `app/schemas/`.
 8. **Privacidad reforzada:** el respaldo automático de Android está desactivado (`allowBackup="false"` y reglas que excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono; además, la casilla de consentimiento de la bienvenida empieza sin marcar.
 9. **Mapa de cisternas:** se agregó la funcionalidad `mapa`, con Google Maps y una barra inferior para pasar de Mi depósito al mapa. Mientras EPS Tacna no publique los puntos oficiales, se usan puntos de prueba; la clave de Google Maps está en el `AndroidManifest.xml`.
-10. **Sensor IoT del tanque:** se construyó un prototipo con un ESP32 y un sensor ultrasónico HC-SR04, simulado en Wokwi, que publica el nivel en Firebase cada 20 s. La aplicación lo lee con un GET directo a la URL del canal (funcionalidad `sensor`) y registra cada lectura nueva como el nivel actual del depósito, sin agregar tablas.
+10. **Sensor IoT del tanque:** se construyó un prototipo con un ESP32 y un sensor ultrasónico HC-SR04 que publica el nivel en Firebase cada 20 s. La aplicación lo lee con un GET directo a la URL del canal (funcionalidad `sensor`) y registra cada lectura nueva como el nivel actual del depósito, sin agregar tablas.
 11. **Inyección completa con Koin:** todos los ViewModels se registran en Koin y cada pantalla los obtiene con `koinViewModel()`.
 12. **Estimación más robusta:** un "me quedé sin agua" registrado menos de 1 hora después del llenado ya no se usa para estimar el consumo, porque se considera un error al registrar.
 13. **Widget del tanque:** widget 2x1 hecho con Jetpack Glance que muestra el nivel del sensor y si el tanque está conectado. Sigue la misma arquitectura por capas: el dominio decide el estado del tanque (caso de uso `ObtenerEstadoTanque`) y la presentación solo lo dibuja, sobre un fondo azul liso. Se actualiza cada hora para ahorrar batería y reutiliza el dibujo del tanque de Mi depósito.

@@ -37,6 +37,11 @@ import com.example.aguardapp.feature.mapa.domain.repository.UbicacionRepository
 import com.example.aguardapp.feature.mapa.presentation.MapaViewModel
 import com.example.aguardapp.feature.sensor.data.PreferenciasFuga
 import com.example.aguardapp.feature.sensor.data.SensorRepositoryImpl
+import com.example.aguardapp.feature.sensor.data.FuenteFijaSensor
+import com.example.aguardapp.feature.sensor.data.bluetooth.SensorBluetoothBle
+import com.example.aguardapp.feature.sensor.domain.repository.PreferenciaFuenteSensor
+import com.example.aguardapp.feature.sensor.domain.repository.SensorBluetooth
+import com.example.aguardapp.feature.sensor.domain.usecase.RecibirLecturasBluetooth
 import com.example.aguardapp.feature.sensor.data.local.SensorDatabase
 import com.example.aguardapp.feature.sensor.data.remote.ThingSpeakApi
 import com.example.aguardapp.feature.sensor.data.remote.SensorTanqueApi
@@ -89,7 +94,10 @@ private fun moduloApp(context: Context, base: AguardAppDatabase, usuarioId: Stri
 
 private fun moduloRed(context: Context) = module {
     single { com.example.aguardapp.feature.sensor.data.CanalHogar(context.getSharedPreferences("canales_iot",Context.MODE_PRIVATE),get(),get()) }
-    single<SensorRepository> { SensorRepositoryImpl(SensorTanqueApi(), ThingSpeakApi(), get(), SensorDatabase.crear(context).lecturaDao()) }
+    single<PreferenciaFuenteSensor> { FuenteFijaSensor() }
+    single<SensorBluetooth> { SensorBluetoothBle(context) }
+    single<SensorRepository> { SensorRepositoryImpl(SensorTanqueApi(), ThingSpeakApi(), get(), SensorDatabase.crear(context).lecturaDao(), get()) }
+    factory { RecibirLecturasBluetooth(get(), get()) }
     single { PreferenciasFuga(context.getSharedPreferences("fugas", Context.MODE_PRIVATE)) }
     single<AnaApi> {
         Retrofit.Builder()
@@ -113,7 +121,7 @@ private val moduloViewModels = module {
     viewModel { SinAguaViewModel(get(), get<Reloj>()::ahora) }
     viewModel { (tipo: TipoLlenado) -> RegistrarLlenadoViewModel(get(), get<Reloj>()::ahora, tipo) }
     viewModel { MapaViewModel(get(), get(), get(), get(), get(), get(), get<Reloj>()::ahora) }
-    viewModel { SensorViewModel(get(), get(), get<Reloj>()::ahora) }
+    viewModel { SensorViewModel(get(), get(), get(), get(), get(), get<Reloj>()::ahora) }
     viewModel { FugaViewModel(get(), get(), get(), get<Reloj>()::ahora) }
     viewModel { RepresasViewModel(get()) }
 }
