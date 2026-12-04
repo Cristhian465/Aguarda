@@ -53,8 +53,6 @@ class CanalHogar(
         val hogar = familia.hogarGuardian
         val id = prefs.getString("canal/$hogar", null)
         return if (id != null) CanalSensor(id, prefs.getString("lectura/$hogar", "").orEmpty())
-        else if (hogar == "individual")
-            com.example.aguardapp.feature.sensor.data.remote.SENSOR_ORIGINAL
         else null
     }
 
@@ -76,8 +74,8 @@ class CanalHogar(
                         val propio =
                             prefs.getString("canal/individual", null)?.let {
                                 CanalSensor(it, prefs.getString("lectura/individual", "").orEmpty())
-                            } ?: com.example.aguardapp.feature.sensor.data.remote.SENSOR_ORIGINAL
-                        dto =
+                            }
+                        if (propio != null) dto =
                             api.canal(
                                 CLAVE_SUPABASE,
                                 "Bearer $CLAVE_SUPABASE",

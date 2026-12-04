@@ -62,8 +62,8 @@ class MenuLigaTest {
     fun elDetalleDeLosDuelosCuentaLosEnfrentamientos() {
         val duelo = Duelo(fila("230101", 9, 55.0, 4), fila("230110", 9, 61.0, 3))
         assertEquals("Aún sin duelos", detalleDeDuelos(emptyList()))
-        assertEquals("1 duelo esta semana", detalleDeDuelos(listOf(duelo)))
-        assertEquals("2 duelos esta semana", detalleDeDuelos(listOf(duelo, duelo)))
+        assertEquals("1 duelo este mes", detalleDeDuelos(listOf(duelo)))
+        assertEquals("2 duelos este mes", detalleDeDuelos(listOf(duelo, duelo)))
     }
 
     @Test

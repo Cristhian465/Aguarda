@@ -11,8 +11,6 @@ import org.json.JSONObject
 import com.example.aguardapp.feature.sensor.domain.model.LecturaSensor
 
 import com.example.aguardapp.feature.sensor.data.CanalSensor
-private const val CLAVE_LECTURA = "37NCWP3JEDUCB1MM"
-internal val SENSOR_ORIGINAL = CanalSensor("3575152", CLAVE_LECTURA)
 private fun direccion(sensor: CanalSensor, recurso: String): String {
     require(sensor.valido())
     return "https://api.thingspeak.com/channels/${sensor.canal}/$recurso?api_key=${sensor.lectura}"

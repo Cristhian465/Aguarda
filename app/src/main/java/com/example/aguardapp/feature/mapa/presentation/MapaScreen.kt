@@ -2,14 +2,18 @@ package com.example.aguardapp.feature.mapa.presentation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -48,6 +52,7 @@ import com.example.aguardapp.feature.mapa.domain.model.Coordenada
 
 private const val ZOOM_INICIAL = 12.5f
 private const val ZOOM_PUNTO = 15f
+private const val PROPORCION_DEL_MAPA = 0.55f
 
 @Composable
 fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel()) {
@@ -61,6 +66,7 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
     }
     IconosClarosEnBarraDeEstado(claros = false)
     var pantallaCompleta by rememberSaveable { mutableStateOf(false) }
+    var conColores by rememberSaveable { mutableStateOf(false) }
     val salirDePantallaCompleta = {
         pantallaCompleta = false
         viewModel.onCerrarDistrito()
@@ -79,38 +85,62 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
                 uiState.puntos.associate { it.id to MarkerState(it.ubicacion.aLatLng()) }
             }
             val alcance = rememberCoroutineScope()
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                MapaDeCisternas(camara, uiState, marcadores, permisoConcedido, pantallaCompleta) { punto ->
-                    if (pantallaCompleta) viewModel.onTocarDistrito(punto) else pantallaCompleta = true
-                }
-                val bajoLaBarraDeEstado = if (pantallaCompleta) Modifier.statusBarsPadding() else Modifier
-                Column(
-                    Modifier.align(Alignment.TopStart).then(bajoLaBarraDeEstado).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    LeyendaDeEstados()
-                    if (pantallaCompleta) LeyendaDeDistritos(uiState.distritos)
-                }
-                BotonReportar(
-                    Modifier.align(Alignment.TopEnd).then(bajoLaBarraDeEstado).padding(top = 60.dp, end = 12.dp),
-                    onClick = viewModel::onAbrirReporte
-                )
-                if (pantallaCompleta) {
-                    Column(
-                        Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 72.dp, bottom = 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        uiState.distritoElegido?.let { distrito ->
-                            TarjetaDistrito(
-                                distrito,
-                                distrito.ubigeo == uiState.miDistrito?.ubigeo,
-                                uiState.liga.firstOrNull { it.ubigeo == distrito.ubigeo },
-                                avisoDeDistrito(uiState.reportes, distrito.ubigeo)
-                            )
+            val desplazamiento = rememberScrollState()
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val altoDisponible = maxHeight
+                val altoDelMapa = if (pantallaCompleta) altoDisponible else altoDisponible * PROPORCION_DEL_MAPA
+                Column(Modifier.fillMaxSize().verticalScroll(desplazamiento, enabled = !pantallaCompleta)) {
+                    Box(Modifier.fillMaxWidth().height(altoDelMapa)) {
+                        MapaDeCisternas(camara, uiState, marcadores, permisoConcedido, pantallaCompleta, conColores) { punto ->
+                            if (pantallaCompleta) viewModel.onTocarDistrito(punto) else pantallaCompleta = true
                         }
-                        BotonVolverALaLista(onClick = salirDePantallaCompleta)
+                        val bajoLaBarraDeEstado = if (pantallaCompleta) Modifier.statusBarsPadding() else Modifier
+                        Column(
+                            Modifier.align(Alignment.TopStart).then(bajoLaBarraDeEstado).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            LeyendaDeEstados()
+                            if (pantallaCompleta && conColores) LeyendaDeDistritos(uiState.distritos)
+                        }
+                        BotonReportar(
+                            Modifier.align(Alignment.TopEnd).then(bajoLaBarraDeEstado).padding(top = 60.dp, end = 12.dp),
+                            onClick = viewModel::onAbrirReporte
+                        )
+                        if (pantallaCompleta) {
+                            BotonColores(
+                                conColores,
+                                Modifier.align(Alignment.TopEnd).then(bajoLaBarraDeEstado).padding(top = 112.dp, end = 12.dp)
+                            ) { conColores = !conColores }
+                        }
+                        if (pantallaCompleta) {
+                            Column(
+                                Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 72.dp, bottom = 20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                uiState.distritoElegido?.let { distrito ->
+                                    TarjetaDistrito(
+                                        distrito,
+                                        distrito.ubigeo == uiState.miDistrito?.ubigeo,
+                                        uiState.liga.firstOrNull { it.ubigeo == distrito.ubigeo },
+                                        avisoDeDistrito(uiState.reportes, distrito.ubigeo)
+                                    )
+                                }
+                                BotonVolverALaLista(onClick = salirDePantallaCompleta)
+                            }
+                        }
                     }
+                    if (!pantallaCompleta) ListaCisternas(
+                        estado = uiState,
+                        onSeleccionar = { punto ->
+                            alcance.launch {
+                                desplazamiento.animateScrollTo(0)
+                                camara.animate(CameraUpdateFactory.newLatLngZoom(punto.ubicacion.aLatLng(), ZOOM_PUNTO))
+                                marcadores[punto.id]?.showInfoWindow()
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = altoDisponible - altoDelMapa)
+                    )
                 }
             }
             uiState.reporte?.let { panel ->
@@ -124,16 +154,6 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
                     onCerrar = viewModel::onCerrarReporte
                 )
             }
-            if (!pantallaCompleta) ListaCisternas(
-                estado = uiState,
-                onSeleccionar = { punto ->
-                    alcance.launch {
-                        camara.animate(CameraUpdateFactory.newLatLngZoom(punto.ubicacion.aLatLng(), ZOOM_PUNTO))
-                        marcadores[punto.id]?.showInfoWindow()
-                    }
-                },
-                modifier = Modifier.heightIn(max = 280.dp)
-            )
         }
     }
 }
@@ -145,6 +165,7 @@ private fun MapaDeCisternas(
     marcadores: Map<String, MarkerState>,
     permisoConcedido: Boolean,
     pantallaCompleta: Boolean,
+    conColores: Boolean,
     onTocarMapa: (Coordenada) -> Unit
 ) {
     GoogleMap(
@@ -155,7 +176,7 @@ private fun MapaDeCisternas(
         properties = MapProperties(isMyLocationEnabled = permisoConcedido),
         uiSettings = MapUiSettings(myLocationButtonEnabled = permisoConcedido, mapToolbarEnabled = false)
     ) {
-        CapaDistritos(estado.distritos, estado.distritoElegido, estado.liga)
+        CapaDistritos(estado.distritos, estado.distritoElegido, estado.liga, conColores)
         estado.puntos.forEach { punto ->
             Marker(
                 state = marcadores.getValue(punto.id),

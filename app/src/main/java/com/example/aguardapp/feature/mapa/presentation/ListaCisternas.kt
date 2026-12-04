@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,34 +65,31 @@ fun ListaCisternas(estado: MapaUiState, onSeleccionar: (PuntoCisterna) -> Unit, 
     val filas = estado.candidatas
     Column(modifier.fillMaxWidth().background(Blanco)) {
         estado.aviso?.let { TarjetaAntesDeQueSeAcabe(it, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
-        ListaDesplazable(estado, filas, encontrada, conDistancia, onSeleccionar)
+        FilasDeCisternas(estado, filas, encontrada, conDistancia, onSeleccionar)
     }
 }
 
 @Composable
-private fun ListaDesplazable(
+private fun FilasDeCisternas(
     estado: MapaUiState,
     filas: List<CandidataCisterna>,
     encontrada: Boolean,
     conDistancia: Boolean,
     onSeleccionar: (PuntoCisterna) -> Unit
 ) {
-    LazyColumn {
-        estado.miDistrito?.let { avisoDeDistrito(estado.reportes, it.ubigeo) }?.let { aviso ->
-            item(key = "vecinos") {
-                Texto(
-                    "En tu distrito: $aviso", 13, AguaMedia, FontWeight.ExtraBold,
-                    Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)
-                )
-            }
-        }
-        item(key = "encabezado") {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp)) {
-                Texto(if (conDistancia) "Cisternas cercanas" else "Puntos de reparto", 15, Tinta, FontWeight.ExtraBold)
-                avisoDeUbicacion(estado.ubicacion, encontrada && !conDistancia)?.let { Texto(it, 12.5, TintaSuave) }
-            }
-        }
-        items(filas, key = { it.punto.id }) { candidata ->
+    estado.miDistrito?.let { avisoDeDistrito(estado.reportes, it.ubigeo) }?.let { aviso ->
+        Texto(
+            "En tu distrito: $aviso", 13, AguaMedia, FontWeight.ExtraBold,
+            Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)
+        )
+    }
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp)) {
+        Texto(if (conDistancia) "Cisternas cercanas" else "Puntos de reparto", 15, Tinta, FontWeight.ExtraBold)
+        val aviso = avisoSinPuntos(estado) ?: avisoDeUbicacion(estado.ubicacion, encontrada && !conDistancia)
+        aviso?.let { Texto(it, 12.5, TintaSuave) }
+    }
+    filas.forEach { candidata ->
+        key(candidata.punto.id) {
             val sugerida = candidata.punto.id == estado.aviso?.sugeridaId
             FilaCisterna(candidata.punto, candidata.distanciaKm, sugerida, avisoDeCisterna(estado.reportes, candidata.punto.id)) {
                 onSeleccionar(candidata.punto)
@@ -101,6 +97,12 @@ private fun ListaDesplazable(
             HorizontalDivider(color = Divisor)
         }
     }
+}
+
+fun avisoSinPuntos(estado: MapaUiState): String? = when {
+    estado.puntos.isNotEmpty() -> null
+    estado.sinConexion -> "Sin conexión: no pudimos cargar los puntos de reparto. Vuelve a abrir el mapa con internet."
+    else -> "Por ahora no hay puntos de reparto registrados."
 }
 
 private fun avisoDeUbicacion(estado: EstadoUbicacion, sinCercanas: Boolean): String? = when {

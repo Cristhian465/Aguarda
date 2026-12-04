@@ -78,8 +78,8 @@ flowchart TD
 | 📉 **Aprender el consumo** | Ajusta la proyección cuando el agua se acaba antes de lo previsto |
 | ✂️ **Qué recortar** | Sugerencias de ahorro cuando el agua no alcanza hasta el próximo llenado |
 | 🏅 **Ahorro** | Guardián del Agua. Misiones de consumo y reserva, una represa por hogar, historial offline y demostración. |
-| 🗺️ **Mapa de cisternas** | Puntos de reparto de agua en Tacna sobre Google Maps, con su horario y estado, la lista de los más cercanos a tu ubicación el aviso "Antes de que se acabe", que te dice a qué cisterna ir antes de quedarte sin agua, y los límites reales de los distritos |
-| 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico, simulado en Wokwi) desde ThingSpeak y lo aplica como nivel actual |
+| 🗺️ **Mapa de cisternas** | Puntos de reparto de agua en Tacna sobre Google Maps, con su horario y estado leídos de Supabase (tabla `punto_cisterna`), la lista de los más cercanos a tu ubicación el aviso "Antes de que se acabe", que te dice a qué cisterna ir antes de quedarte sin agua, y los límites reales de los distritos |
+| 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico, simulado en Wokwi) desde Firebase y lo aplica como nivel actual |
 | 🔔 **Avisos** | Alerta dentro de la app si el agua no alcanza, si queda menos del 20 % o si falta registrar un llenado |
 | **Avisos EPS** | El módulo de Inicio muestra avisos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. Incluye búsqueda por calle o asociación, guía de sectores y enlace a la publicación original. |
 | 🧾 **Consulta integrada EPS (en validación)** | Vincula la cuenta, conserva la sesión cifrada y consulta el PDF del recibo mediante HTTP en la oficina virtual; extrae consumo, periodo y total con ML Kit dentro del teléfono. Validado con cuenta y recibo reales en el Samsung conectado. |
@@ -116,10 +116,10 @@ Según el Informe de Factibilidad **(FD01, Versión 1.0)**, el proyecto es viabl
 | Categoría | Tecnologías |
 |---|---|
 | **Lenguaje** | ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white) |
-| **UI** | ![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Material 3](https://img.shields.io/badge/Material_3-757575?style=flat-square&logo=materialdesign&logoColor=white) · Jetpack Glance 1.1.1 (widget) |
+| **UI** | ![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Material 3](https://img.shields.io/badge/Material_3-757575?style=flat-square&logo=materialdesign&logoColor=white) · Jetpack Glance 1.1.1 (widget) · WorkManager 2.10.0 (notificaciones) |
 | **Base de datos** | ![Room](https://img.shields.io/badge/Room_(SQLite)-003B57?style=flat-square&logo=sqlite&logoColor=white) |
 | **Mapas** | ![Google Maps](https://img.shields.io/badge/Google_Maps_Compose-4285F4?style=flat-square&logo=googlemaps&logoColor=white) |
-| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) ![ThingSpeak](https://img.shields.io/badge/ThingSpeak-1D6FA5?style=flat-square) |
+| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black) |
 | **DI** | ![Koin](https://img.shields.io/badge/Koin-F5A623?style=flat-square) |
 | **API de cortes** | Python 3.11+, FastAPI, SQLite y lxml. Tesseract es opcional para avisos en imagen. |
 | **Fechas** | ![kotlinx.datetime](https://img.shields.io/badge/kotlinx.datetime-7F52FF?style=flat-square) |
@@ -158,12 +158,13 @@ AguardApp/
 │               ├── 📁 bienvenida/         Pantalla de entrada (solo el primer uso)
 │               ├── 📁 deposito/           Depósito de agua del hogar (MVVM + DDD)
 │               ├── 📁 cortes/             Notificaciones de interrupciones consultadas por Retrofit
-│               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar
+│               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar, tendencia por regresión lineal
 │               ├── 📁 mapa/               Mapa de puntos de cisterna, distritos y reportes de vecinos (Google Maps)
-│               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (HTTP directo a ThingSpeak)
+│               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (Firebase Realtime Database por REST)
 │               ├── 📁 ahorro/             Guardián del Agua, misiones, represa animada y persistencia Room
 │               ├── 📁 eps/                Consulta del portal, sesión cifrada y OCR del PDF
-│               └── 📁 widget/             Widget 2x1 de pantalla de inicio con el nivel del tanque (Glance)
+│               ├── 📁 widget/             Widget 2x1 del nivel del tanque (Glance): domain · presentation
+│               └── 📁 notificaciones/     Notificaciones fuera de la app (WorkManager): domain · data · presentation
 │
 ├── 📁 backend/                            API de cortes, importadores y pruebas
 ├── 📁 iot/wokwi/                          Simulación del sensor: ESP32 + HC-SR04 (diagram.json, sketch.ino)
@@ -307,7 +308,7 @@ git clone https://github.com/tu-usuario/AguardApp.git
 # 2. Abrir en Android Studio
 
 # 3. Claves: ya están en el código, no hay que configurar nada.
-#    ThingSpeak (canal y clave de lectura) -> feature/sensor/data/remote/ThingSpeakApi.kt
+#    Firebase del sensor (URL de la base)  -> feature/sensor/data/remote/SensorTanqueApi.kt
 #    Supabase (URL y clave anon)           -> feature/liga/data/remote/SupabaseApi.kt
 #    Google Maps                           -> AndroidManifest.xml
 
@@ -385,7 +386,49 @@ flowchart LR
 
 ---
 
+## Publicación automática de APK
+
+Cada actualización de `master`, incluidos los PR fusionados, ejecuta Release, comprueba las pruebas unitarias y publica una APK y los documentos Word disponibles en `informes/`. El tag, las notas y la versión interna de Android se generan durante el workflow.
+
+La versión se calcula desde las etiquetas existentes y los mensajes incorporados desde la última versión. Se admite la etiqueta anterior `v1.1` como `1.1.0`.
+
+| Cambio en el commit o título del PR | Incremento | Ejemplo desde v1.1 |
+|---|---|---|
+| `fix:`, ajustes, documentación y otros mensajes | Parche | v1.1.1 |
+| `feat:`, `feat(módulo):` o mensajes que empiezan con Agregar, Añadir, Implementar o Incorporar | Menor | v1.2.0 |
+| `feat!:`, `fix!:` o `BREAKING CHANGE:` en el mensaje | Mayor | v2.0.0 |
+
+Si hay varios tipos de cambio se aplica el incremento mayor. La clasificación usa los mensajes del historial. El número de líneas modificadas no determina la versión. `versionCode` se calcula con el número de commits del historial completo y `versionName` coincide con el release.
+
+El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Si falta el keystore, adjunta una APK de depuración como hasta ahora. Las publicaciones se procesan en cola. Los reintentos reutilizan el borrador de la misma versión y omiten un release ya publicado para ese commit.
+
 ## 📝 Changelog
+
+### 2026-12-03
+- [Cambiado] Notificaciones más simples: se elimina "Tanque lleno" (notificación real y botón de prueba) y el cálculo de subida mínima. Las reglas usan el nivel de Mi depósito (el del sensor si mandó datos en las últimas 2 h; si no, el estimado): "Tanque al 20 %" avisa una vez cuando el nivel está en 20 % o menos y vuelve a avisar solo después de que suba de ese nivel; "Volvió el agua" ("Tu tanque está subiendo: va en N %") avisa en cada llenado, pasada la hora habitual de llenado, cuando el nivel sube respecto a la revisión anterior (una vez por subida, guardado en `subiendo`). Además de la revisión de cada 30 min, `revisarAlCambiarElDeposito` revisa al instante cuando cambia Mi depósito (por ejemplo, al registrar un llenado); esa revisión inmediata solo lee datos del teléfono (`RevisarNotificaciones.soloNivelDelDeposito`), sin consultas por internet, para no gastar batería ni datos. Pruebas `EvaluarNotificacionesTest` y `RevisionInmediataTest`.
+- [Agregado] Inicio: sección temporal "Pruebas de notificaciones" con cinco botones (Volvió el agua, Tanque lleno, Tanque al 20 %, Nuevo aviso y Racha) que envían una notificación de ejemplo por el mismo `Notificador` del módulo `feature/notificaciones`. Si falta el permiso (Android 13+), el botón lo pide primero. Ejemplos en `notificacionDePrueba()` (`NotificacionesViewModel`); componente `PruebasNotificaciones`; prueba `NotificacionDePruebaTest`.
+- [Cambiado] Mapa, pantalla "Puntos de cisterna": ahora se desplaza la pantalla completa (mapa y lista juntos) y no solo la lista, que antes quedaba limitada a 280 dp. El mapa ocupa el 55 % del alto disponible y sube al deslizar; al tocar una cisterna de la lista, la pantalla vuelve arriba y el mapa se centra en ella. La pantalla completa del mapa no cambia (`MapaScreen.kt`, `ListaCisternas.kt`).
+
+### 2026-12-01
+- [Cambiado] Mapa, colores de distritos opcionales: por defecto el mapa ya no pinta los distritos; solo se marca en celeste (`AguaClara`) el borde del distrito que se toca para ver su tarjeta. En pantalla completa, el botón "Colores" (debajo de "Reportar") muestra los colores de la Liga y la leyenda de distritos, y "Ocultar colores" los quita. La elección dura mientras la pantalla del mapa esté abierta (`BotonColores` en `ControlesMapa.kt`, parámetro `conColores` en `CapaDistritos`). Prueba nueva en `BotonColoresTest.kt`.
+- [Cambiado] Colores de los distritos en el mapa y en la Liga tomados de la paleta de la app (`core/ui/theme/Color.kt`) en lugar de colores saturados sueltos: Tacna `AguaProfunda`, Alto de la Alianza `AguaOla`, Ciudad Nueva `Ocre`, Pocollay `Agua` y Gregorio Albarracín `Coral`, de modo que los distritos vecinos se distingan; un distrito desconocido usa `Divisor`. Las medallas del ranking también usan la paleta (1.º `Ocre`, 2.º `AguaOla`, 3.º `AguaClara`) y el gris de la Liga es `Tenue`. Se elimina `VerdeLiga`, que no se usaba (`ColoresDeDistrito.kt`, `ColoresLiga.kt`).
+- [Cambiado] Liga del Agua, ranking mensual: el ranking de distritos y los duelos ya no se reinician cada lunes, sino cada mes. Los hogares siguen midiendo y enviando su resumen por semana (sin cambios en el puntaje ni en el gráfico); la nueva función `ranking_mes` de Supabase (`supabase/liga_ranking_mensual.sql`, se ejecuta una vez en el SQL Editor después de `liga_del_agua.sql`) junta las semanas cuyo lunes cae en el mes, cuenta cada hogar una vez (promedio de sus semanas y último distrito elegido) y mantiene la mediana, el doble peso de los verificados y el mínimo de 5 hogares. El mes lo decide el lunes de la semana en curso (`mesDeLaLiga`, `PeriodoLiga.kt`): del 30 nov al 6 dic se ve "Ranking de noviembre". Los duelos rotan rivales cada mes (`duelosDelMes`) y el mapa pinta los distritos con el mismo ranking mensual. `ranking_semana` sigue en Supabase para versiones anteriores de la app. 3 pruebas nuevas en `PeriodoLigaTest.kt`.
+- [Agregado] Liga del Agua, tendencia y proyección del consumo: el gráfico "Tus litros por semana" ajusta una regresión lineal simple por mínimos cuadrados (`litros = a + b·semana`) sobre las semanas medidas de las últimas 6, cuando hay al menos 3 (`SEMANAS_MINIMAS_TENDENCIA`). La recta se dibuja punteada sobre las barras y una barra clara "Próx." muestra la proyección de la semana siguiente (nunca menor que 0). Debajo se lee la pendiente ("Vas bajando unos 5 L por semana", o "estable" si cambia menos de 1 L) y la bondad del ajuste con el coeficiente de determinación R²: clara desde 0.70, moderada desde 0.40 y débil por debajo. Las semanas sin medición no entran en el cálculo, pero conservan su lugar en el eje. Código nuevo: `TendenciaLitros.kt` (`tendenciaDe`), `TendenciaEnGrafico.kt` (recta punteada y barra proyectada) y `TextosTendencia.kt` (textos de pendiente y R²); cambios en `GraficoSemanal.kt`. 9 pruebas unitarias nuevas en `TendenciaLitrosTest.kt`.
+
+### 2026-11-30
+- [Cambiado] El sensor del tanque lee los datos del ESP32 desde Firebase Realtime Database (API REST, sin SDK). `ThingSpeakApi` pasa a llamarse `SensorTanqueApi`: lee `tanque/ultima` (última lectura) y `tanque/lecturas` (historial para el detector de fugas), con los campos `porcentaje`, `distanciaCm` y `medidoEn` (milisegundos). La URL de la base va en la constante `URL_BASE_DATOS_SENSOR`; mientras esté vacía la tarjeta indica "El sensor del tanque aún no está configurado".
+- [Cambiado] `SensorRepositoryImpl` pide el historial en milisegundos; se eliminó la conversión de fechas al formato de ThingSpeak. Dominio, pantallas, widget y notificaciones no cambian.
+- [Cambiado] `iot/wokwi/sketch.ino` escribe cada medición en Firebase (`PUT tanque/ultima` y `POST tanque/lecturas`, con la hora del servidor). Reglas de la base en `iot/firebase/database.rules.json`. Prueba `SensorTanqueApiTest`.
+
+### 2026-11-27
+- [Cambiado] Widget del tanque separado en capas: `domain` (`EstadoTanque` y caso de uso `ObtenerEstadoTanque`, con las reglas puras `estadoTanque` y `estaConectado`) y `presentation` (`NivelTanqueReceiver`, `NivelTanqueWidget`, `ContenidoWidget` e `ImagenTanque`). El caso de uso se inyecta con Koin (`core/di/ModuloWidget.kt`). Fondo azul `#1B3554` liso con esquinas redondeadas, sin ondas. Pruebas en `EstadoTanqueTest`.
+- [Cambiado] Mapa, puntos de cisterna reales: los puntos ya no están escritos en el código. `MapaRepositoryImpl` los lee de la tabla `punto_cisterna` de Supabase (`id`, `nombre`, `latitud`, `longitud`, `horario_inicio`, `horario_fin`, `estado`) cada vez que se abre el mapa, así que un cambio de ubicación, horario o estado hecho en Supabase se ve al volver a entrar. El estado acepta `ACTIVO`, `EN_RUTA` o `TERMINADO` (también en minúsculas o con espacio); las filas incompletas o con datos inválidos se descartan. La última lista descargada se guarda en el teléfono (`CopiaCisternasLocal`, SharedPreferences `mapa`) y se usa sin internet; si no hay internet ni copia, la lista dice "Sin conexión", y si la tabla está vacía, "Por ahora no hay puntos de reparto registrados". Código nuevo: `CisternasApi.kt` y `CopiaCisternas.kt`; `CisternasApi` se registra en `ModuloReportes.kt`. 9 pruebas unitarias nuevas en `CisternasSupabaseTest.kt`.
+
+### 2026-11-23
+- [Agregado] Módulo `feature/notificaciones` con notificaciones reales aunque la app esté cerrada. Una revisión periódica de WorkManager (`RevisarNotificacionesWorker`, cada 30 min) avisa cuando vuelve el agua (el sensor ve subir el nivel), cuando el tanque se llena (≥ 95 %), cuando baja al 20 %, cuando sale un aviso de agua nuevo (solo los publicados después de la última revisión, filtrados por el sector EPS elegido) y, desde las 7 p. m., para no perder la racha de Ahorro.
+- [Agregado] Arquitectura del módulo: `domain` (modelo, puertos `FuentesNotificaciones` / `EstadoNotificacionesRepository` / `Notificador`, reglas puras `evaluarNotificaciones` y caso de uso `RevisarNotificaciones`), `data` (`PreferenciasNotificaciones`, `FuentesNotificacionesImpl`, `NotificadorAndroid` con canales y `RevisarNotificacionesWorker`) y `presentation` (`EstadoPermiso`, `NotificacionesViewModel`, `TarjetaNotificaciones`). Inyección en `core/di/ModuloNotificaciones.kt`.
+- [Agregado] Permiso `POST_NOTIFICATIONS` (Android 13+) pedido en tiempo de ejecución desde la tarjeta "Avisos en tu teléfono" de la campana, con estados concedido / sin activar / explicación / bloqueado, botón "Abrir ajustes" y "Probar notificación". Tres canales: Mi tanque, Avisos de agua y Ahorro.
+- [Agregado] Dependencia `androidx.work:work-runtime-ktx` 2.10.0 y pruebas `EvaluarNotificacionesTest` y `EstadoPermisoTest`.
 
 ### 2026-11-22
 - [Agregado] Importación de publicaciones recientes de EPSTacna mediante RSS generado por FetchRSS o RSS.app, con OCR de las imágenes incluidas.
@@ -500,7 +543,7 @@ Proyecto académico desarrollado en la **Universidad Privada de Tacna** — 2026
 ## Usar Guardián del Agua
 
 1. Abre **Inicio → Ahorro**. Selecciona Consumo o Reserva, abre una misión y revisa su evidencia. La pantalla muestra el dato disponible cuando se trata de una consulta. Puedes corregir tu propio registro en su periodo.
-2. Para jugar en familia, abre **Mi familia**. Quien crea la familia aporta su represa inicial. Quien acepta una invitación empieza a contribuir a la represa compartida desde la vinculación. En **Ahorro → Mi familia** puedes sincronizar los aportes o configurar el canal ThingSpeak mediante su número y clave de lectura. Los canales públicos permiten dejar la clave vacía.
+2. Para jugar en familia, abre **Mi familia**. Quien crea la familia aporta su represa inicial. Quien acepta una invitación empieza a contribuir a la represa compartida desde la vinculación. En **Ahorro → Mi familia** puedes sincronizar los aportes o configurar el canal ThingSpeak mediante su número y clave de lectura. Firebase es la fuente predeterminada. Al configurar un canal ThingSpeak, ese canal se usa para el hogar. Los canales públicos permiten dejar la clave vacía.
 3. Abre **Calendario e insignias** para consultar un día. **Semana y mes** incluye objetivos de constancia y el desafío familiar de diez misiones.
 4. Para el concurso, toca **Probar demostración**. Revisa el déficit del hogar ficticio, completa *Grifo responsable* y consulta *Protege tu reserva*. El paso de 500 a 550 XP desbloquea el sendero de nivel 5. Puedes reiniciar la escena o volver a tus propios datos.
 

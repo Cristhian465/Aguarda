@@ -27,6 +27,7 @@ import com.example.aguardapp.feature.deposito.presentation.QueRecortarViewModel
 import com.example.aguardapp.feature.deposito.presentation.RegistrarLlenadoViewModel
 import com.example.aguardapp.feature.deposito.presentation.SinAguaViewModel
 import com.example.aguardapp.feature.deposito.presentation.TipoLlenado
+import com.example.aguardapp.feature.mapa.data.CopiaCisternasLocal
 import com.example.aguardapp.feature.mapa.data.DistritosRepositoryImpl
 import com.example.aguardapp.feature.mapa.data.MapaRepositoryImpl
 import com.example.aguardapp.feature.mapa.data.UbicacionRepositoryImpl
@@ -38,6 +39,7 @@ import com.example.aguardapp.feature.sensor.data.PreferenciasFuga
 import com.example.aguardapp.feature.sensor.data.SensorRepositoryImpl
 import com.example.aguardapp.feature.sensor.data.local.SensorDatabase
 import com.example.aguardapp.feature.sensor.data.remote.ThingSpeakApi
+import com.example.aguardapp.feature.sensor.data.remote.SensorTanqueApi
 import com.example.aguardapp.feature.sensor.domain.repository.SensorRepository
 import com.example.aguardapp.feature.sensor.presentation.FugaViewModel
 import com.example.aguardapp.feature.sensor.presentation.SensorViewModel
@@ -56,7 +58,8 @@ fun iniciarAplicacion(context: Context) {
     startKoin {
         modules(
             moduloApp(context, base, usuarioId), moduloRed(context), moduloViewModels, moduloLiga(context),
-            moduloRecibos(context), moduloReportes(), moduloFamilia(context, base, usuarioId), moduloCortes(context)
+            moduloRecibos(context), moduloReportes(), moduloFamilia(context, base, usuarioId), moduloCortes(context),
+            moduloNotificaciones(context), moduloWidget
         )
     }
 }
@@ -78,7 +81,7 @@ private fun moduloApp(context: Context, base: AguardAppDatabase, usuarioId: Stri
     single<DepositoRepository> {
         DepositoRepositoryImpl(base.depositoDao(), usuarioId, get<Reloj>()::ahora, ::nuevoUuid)
     }
-    single<MapaRepository> { MapaRepositoryImpl() }
+    single<MapaRepository> { MapaRepositoryImpl(get(), CopiaCisternasLocal(context.getSharedPreferences("mapa", Context.MODE_PRIVATE))) }
     single<UbicacionRepository> { UbicacionRepositoryImpl(context) }
     single<DistritosRepository> { DistritosRepositoryImpl(context) }
     single { base.presaDao() }
@@ -86,7 +89,7 @@ private fun moduloApp(context: Context, base: AguardAppDatabase, usuarioId: Stri
 
 private fun moduloRed(context: Context) = module {
     single { com.example.aguardapp.feature.sensor.data.CanalHogar(context.getSharedPreferences("canales_iot",Context.MODE_PRIVATE),get(),get()) }
-    single<SensorRepository> { SensorRepositoryImpl(ThingSpeakApi(), get(), SensorDatabase.crear(context).lecturaDao()) }
+    single<SensorRepository> { SensorRepositoryImpl(SensorTanqueApi(), ThingSpeakApi(), get(), SensorDatabase.crear(context).lecturaDao()) }
     single { PreferenciasFuga(context.getSharedPreferences("fugas", Context.MODE_PRIVATE)) }
     single<AnaApi> {
         Retrofit.Builder()

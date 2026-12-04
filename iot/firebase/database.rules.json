@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "tanque": {
+      ".read": true,
+      ".write": true,
+      "lecturas": {
+        ".indexOn": ["medidoEn"]
+      }
+    }
+  }
+}

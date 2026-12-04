@@ -6,18 +6,19 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import com.example.aguardapp.feature.sensor.data.remote.ThingSpeakApi
+import kotlinx.coroutines.flow.map
 import com.example.aguardapp.feature.sensor.data.local.LecturaSensorDao
 import com.example.aguardapp.feature.sensor.data.local.LecturaSensorEntity
-import com.example.aguardapp.feature.sensor.data.remote.ThingSpeakApi
+import com.example.aguardapp.feature.sensor.data.remote.SensorTanqueApi
 import com.example.aguardapp.feature.sensor.domain.model.LecturaSensor
 import com.example.aguardapp.feature.sensor.domain.repository.SensorRepository
 
 class SensorRepositoryImpl(
-    private val api: ThingSpeakApi,
+    private val firebase: SensorTanqueApi,
+    private val thingSpeak: ThingSpeakApi,
     private val canales: CanalHogar,
     private val dao: LecturaSensorDao
 ) : SensorRepository {
@@ -25,15 +26,15 @@ class SensorRepositoryImpl(
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun observarUltimaLectura(): Flow<LecturaSensor?> = canales.canal.flatMapLatest { canal ->
-        if(canal==null) flowOf(null) else dao.observar(canal.cacheId()).map { it?.aDominio() }
+        dao.observar(canal.cacheId()).map { it?.aDominio() }
     }
-    private fun CanalSensor.cacheId() = if(canal == com.example.aguardapp.feature.sensor.data.remote.SENSOR_ORIGINAL.canal) 0 else canal.toInt()
+    private fun CanalSensor?.cacheId() = this?.canal?.toInt() ?: 0
 
     override suspend fun actualizarDesdeApi(): Result<LecturaSensor> {
         return try {
             canales.refrescarParaLectura()
-            val canal = canales.actual() ?: error("Configura el canal del sensor en Guardián del Agua")
-            val lectura = api.ultimaLectura(canal)
+            val canal = canales.actual()
+            val lectura = (if (canal == null) firebase.ultimaLectura() else thingSpeak.ultimaLectura(canal))
                 ?: return Result.failure(IllegalStateException(SIN_DATOS))
             check(canales.actual()==canal) { "Cambió el sensor del hogar" }
             dao.guardar(lectura.aEntidad(canal.cacheId()))
@@ -51,11 +52,12 @@ class SensorRepositoryImpl(
 
     @OptIn(ExperimentalTime::class)
     override suspend fun lecturasEntre(desde: Instant, hasta: Instant): Result<List<LecturaSensor>> {
-        val canal = canales.actual() ?: return Result.success(emptyList())
-        val periodo = "${canal.canal}/$desde/$hasta"
+        val canal = canales.actual()
+        val periodo = "${canal?.canal ?: "firebase"}/$desde/$hasta"
         historialEnCache?.takeIf { it.first == periodo }?.let { return Result.success(it.second) }
         return try {
-            val lecturas = api.historial(canal, desde.paraThingSpeak(), hasta.paraThingSpeak())
+            val lecturas = if (canal == null) firebase.historial(desde.toEpochMilliseconds(), hasta.toEpochMilliseconds())
+                else thingSpeak.historial(canal, desde.paraThingSpeak(), hasta.paraThingSpeak())
             historialEnCache = periodo to lecturas
             Result.success(lecturas)
         } catch (e: CancellationException) {

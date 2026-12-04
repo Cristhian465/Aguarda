@@ -86,7 +86,7 @@ La ciudad de Tacna se abastece de agua potable bajo un esquema de racionamiento,
 
 ### 2.4. Alcance del proyecto
 
-El sistema comprende la configuración del hogar (tipo y capacidad del depósito, habitantes, hábitos de consumo y hora habitual de llegada del agua), el registro de llenados completos o parciales, el cálculo del nivel actual del depósito, la proyección de la hora de agotamiento, el cálculo del déficit de litros hasta el próximo llenado, las recomendaciones de recorte de consumo, la declaración de "me quedé sin agua", con la que la aplicación aprende el consumo real del hogar, y una pantalla de avisos que alerta dentro de la aplicación sobre el déficit, el nivel bajo o la falta de un llenado registrado. Además, incluye un mapa con los puntos de reparto de agua en cisterna de Tacna y la lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico) que publica sus mediciones en ThingSpeak.
+El sistema comprende la configuración del hogar (tipo y capacidad del depósito, habitantes, hábitos de consumo y hora habitual de llegada del agua), el registro de llenados completos o parciales, el cálculo del nivel actual del depósito, la proyección de la hora de agotamiento, el cálculo del déficit de litros hasta el próximo llenado, las recomendaciones de recorte de consumo, la declaración de "me quedé sin agua", con la que la aplicación aprende el consumo real del hogar, y una pantalla de avisos que alerta dentro de la aplicación sobre el déficit, el nivel bajo o la falta de un llenado registrado. Además, incluye un mapa con los puntos de reparto de agua en cisterna de Tacna y la lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico) que publica sus mediciones en Firebase.
 
 La aplicación es nativa para Android y se desarrolla con Kotlin, Jetpack Compose, Room, Koin, Navigation Compose, Google Maps Compose y Retrofit. Todos los datos del hogar se guardan en una base de datos SQLite local y no se necesita una cuenta para gestionar el depósito; la consulta EPS requiere vincular su cuenta externa; mapa, sensor, ranking opcional y consulta EPS requieren conexión a internet.
 
@@ -171,8 +171,9 @@ flowchart TD
 | RF-09 | Consultar avisos | Mostrar dentro de la aplicación las alertas del depósito y llevar al usuario a la pantalla que las resuelve. | Media |
 | RF-10 | Consultar el mapa de cisternas | Mostrar en un mapa los puntos de reparto de agua en cisterna de Tacna, con su horario y estado. | Media |
 | RF-11 | Consultar el nivel del sensor | Leer el nivel real del tanque medido por un sensor IoT y usarlo como nivel actual del depósito. | Media |
-| RF-12 | Registrar y consultar el progreso de ahorro | Registrar misiones de consumo y reserva y consultar el progreso individual o familiar en la represa virtual. | Media |
-| RF-13 | Ver el nivel del tanque en un widget | Widget 2x1 para la pantalla de inicio. Muestra el porcentaje del tanque, los litros sobre la capacidad configurada y un ícono de wifi encendido si el sensor envió una lectura en los últimos 10 minutos (tachado si no). Se actualiza una vez por hora consultando ThingSpeak; sin conexión muestra la última lectura guardada. Al tocarlo se abre la aplicación. | Baja |
+| RF-12 | Registrar y consultar el progreso de ahorro | Marcar y desmarcar los retos del día, consultar la racha y el calendario, y ver las insignias. El historial se guarda en el teléfono. | Media |
+| RF-13 | Ver el nivel del tanque en un widget | Widget 2x1 para la pantalla de inicio. Muestra el porcentaje del tanque, los litros sobre la capacidad configurada y un ícono de wifi encendido si el sensor envió una lectura en los últimos 10 minutos (tachado si no). Se actualiza una vez por hora consultando Firebase; sin conexión muestra la última lectura guardada. Al tocarlo se abre la aplicación. | Baja |
+| RF-15 | Recibir notificaciones fuera de la app | Avisar aunque la aplicación esté cerrada cuando vuelve el agua, cuando el tanque baja al 20 %, cuando se publica un aviso de agua nuevo y para no perder la racha de ahorro. | Media |
 
 ### b) Cuadro de Requerimientos No funcionales
 
@@ -180,7 +181,7 @@ flowchart TD
 |---|---|---|
 | RNF-01 | Disponibilidad | La gestión del depósito opera al 100 % sin conexión, con la base de datos local (Room / SQLite) como única fuente de verdad. Sin internet, el mapa y el sensor muestran el motivo y el resto de la aplicación sigue funcionando. |
 | RNF-02 | Rendimiento | Las pantallas deben responder en un máximo de 2 segundos en condiciones normales; los cálculos se hacen en el dispositivo sin esperar a la red. |
-| RNF-03 | Privacidad y seguridad | El depósito permanece local y el respaldo automático de Android está desactivado. La consulta EPS envía credenciales al portal HTTP (sin cifrado en tránsito) sin guardarlas y el ranking opcional envía datos anónimos con consentimiento. La aplicación solo declara los permisos de internet (para el mapa y el sensor, que únicamente descargan datos) y de ubicación, que se pide al abrir el mapa y puede negarse. Las claves de Google Maps, ThingSpeak (solo lectura) y Supabase (clave anon) están en el código del repositorio privado; ninguna permite modificar datos fuera de las funciones públicas previstas. El usuario se identifica con un UUID local. |
+| RNF-03 | Privacidad y seguridad | El depósito permanece local y el respaldo automático de Android está desactivado. La consulta EPS envía credenciales al portal HTTP (sin cifrado en tránsito) sin guardarlas y el ranking opcional envía datos anónimos con consentimiento. La aplicación solo declara los permisos de internet (para el mapa y el sensor, que únicamente descargan datos), de notificaciones (Android 13+, pedido desde la campana y opcional) y de ubicación, que se pide al abrir el mapa y puede negarse. Las claves de Google Maps, Firebase (solo lectura) y Supabase (clave anon) están en el código del repositorio privado; ninguna permite modificar datos fuera de las funciones públicas previstas. El usuario se identifica con un UUID local. |
 | RNF-04 | Usabilidad y accesibilidad | Interfaz con textos legibles, una sola fuente tipográfica, colores sólidos, botones a lo ancho de la pantalla y mensajes de error claros debajo de cada campo. |
 | RNF-05 | Compatibilidad | Android 7.0 (API 24) o superior; probado contra la API 36. |
 | RNF-06 | Mantenibilidad | Arquitectura MVVM + DDD: dominio en Kotlin puro, independiente de Android; cada pantalla con un Screen y un ViewModel; sin capas innecesarias. |
@@ -202,9 +203,10 @@ Tras el análisis se mantuvieron los requerimientos iniciales, se precisaron sus
 | RF-08 | Operar sin conexión | Todas las funciones del depósito trabajan con la base local. El mapa y el sensor necesitan internet; sin conexión, el resto de la aplicación funciona igual. | Alta |
 | RF-09 | Consultar avisos | Se abre desde "Ver avisos" en Mi depósito. Los avisos se generan según RN-11, cada tipo con su color; al tocar uno se navega a Qué recortar, a Registrar llenado completo o de vuelta a Mi depósito. Sin avisos se indica que el depósito alcanza hasta el próximo llenado. | Media |
 | RF-10 | Consultar el mapa de cisternas | Se abre desde la tarjeta «Mapa» de Inicio. Muestra sobre Google Maps los puntos de reparto de Tacna con un marcador por punto, coloreado según su estado (azul: activo, naranja: en ruta, rojo: terminado); al tocarlo se ve el nombre, el horario y el estado. Al abrir el mapa se pide el permiso de ubicación: si se concede, se muestra la ubicación del usuario y el botón para centrarla; si se niega, el mapa funciona igual. Mientras no haya puntos oficiales, se usan puntos de prueba. | Media |
-| RF-11 | Consultar el nivel del sensor | La tarjeta "Sensor del tanque" aparece en Mi depósito solo si está configurado el canal de ThingSpeak. Mientras la pantalla está visible, consulta el último dato cada 20 s y muestra el porcentaje, los litros (porcentaje × capacidad) y la antigüedad de la lectura ("hace 30 s"). Una lectura más reciente que el último nivel registrado se aplica sola como nivel actual del depósito (RN-12); el botón "Usar esta medición como nivel actual" la vuelve a aplicar. Si no hay conexión o el canal no tiene datos, la tarjeta muestra el motivo ("Sin conexión con el sensor" o "El sensor aún no envió datos"). | Media |
+| RF-11 | Consultar el nivel del sensor | La tarjeta "Sensor del tanque" aparece en Mi depósito y lee el nivel desde la base de datos de Firebase del sensor. Mientras la pantalla está visible, consulta el último dato cada 20 s y muestra el porcentaje, los litros (porcentaje × capacidad) y la antigüedad de la lectura ("hace 30 s"). Una lectura más reciente que el último nivel registrado se aplica sola como nivel actual del depósito (RN-12); el botón "Usar esta medición como nivel actual" la vuelve a aplicar. Si no hay conexión o el canal no tiene datos, la tarjeta muestra el motivo ("Sin conexión con el sensor" o "El sensor aún no envió datos"). | Media |
 | RF-12 | Registrar y consultar el progreso de ahorro | Desde Ahorro se accede a Guardián del Agua. Cada misión otorga XP una vez por periodo y participante, o por hogar si es compartida. El calendario conserva el historial y admite correcciones. | Media |
 | RF-14 | Consultar avisos de agua y saneamiento | El módulo Avisos EPS de Inicio muestra avisos de la provincia de Tacna y comunicados generales. El usuario filtra por sector EPS, tipo y periodo, busca calles o asociaciones y consulta la guía de sectores. Puede ampliar el texto y abrir la publicación original. La API conserva los 28 distritos del departamento e importa mediante OCR el texto de las fotos que entrega el RSS de la página o Meta Graph. | Media |
+| RF-15 | Recibir notificaciones fuera de la app | Una revisión periódica (WorkManager, cada 30 min) y una revisión inmediata al cambiar Mi depósito (solo con datos del teléfono, sin internet) usan el nivel de Mi depósito (el del sensor si mandó datos en las últimas 2 horas; si no, el estimado): avisa "Volvió el agua" en cada llenado si, pasada la hora habitual de llenado del hogar, el nivel está más alto que en la revisión anterior (una vez por subida), y "Tanque al 20 %" una vez cuando el nivel está en 20 % o menos (vuelve a avisar solo después de que suba de ese nivel). Avisa el aviso de agua más reciente solo si es distinto del último visto (la primera revisión no notifica los ya guardados) y, desde las 7 p. m., recuerda la racha de ahorro una vez al día si aún no se marcó un reto. Requiere el permiso de notificaciones en Android 13+, que se pide desde la campana. | Media |
 
 ### d) Reglas de Negocio
 
@@ -310,7 +312,7 @@ flowchart LR
         CU09(["CU-09 Consultar el nivel del sensor"])
     end
 
-    SEN(["📡 Sensor del tanque<br/>(ESP32 + ThingSpeak)"])
+    SEN(["📡 Sensor del tanque<br/>(ESP32 + Firebase)"])
 
     JH --> CU01 & CU02 & CU03 & CU04 & CU05 & CU06 & CU07 & CU08
 
@@ -390,7 +392,7 @@ flowchart LR
 | CU-09 | Consultar el nivel del sensor |
 |---|---|
 | **Actor** | Jefe de hogar (actor secundario: sensor del tanque) |
-| **Precondición** | El hogar está configurado, el canal de ThingSpeak está configurado en la aplicación y el sensor publica sus mediciones. |
+| **Precondición** | El hogar está configurado, la URL de Firebase del sensor está configurada en la aplicación y el sensor publica sus mediciones. |
 | **Flujo principal** | 1) El usuario abre Mi depósito. 2) El sistema consulta el último dato del sensor y lo repite cada 20 s mientras la pantalla está visible. 3) Muestra el porcentaje, los litros y la antigüedad de la lectura. 4) Si la lectura es más reciente que el último nivel registrado, la registra como nivel actual (RN-12). 5) Mi depósito recalcula el nivel, el agotamiento y el déficit. |
 | **Flujo alternativo** | El usuario toca "Usar esta medición como nivel actual" para volver a aplicar la lectura. Si no hay conexión o el canal no tiene datos, la tarjeta muestra el motivo y el depósito sigue con el último nivel registrado. |
 | **Postcondición** | El nivel del depósito coincide con el medido en el tanque. |
@@ -420,7 +422,7 @@ flowchart LR
     PR[("Plan de recortes")]
     PC[("Punto de cisterna")]
     LS[("Lectura del sensor")]
-    TS[/"⊢○ ThingSpeak (API REST)"/]
+    TS[/"⊢○ Firebase (API REST)"/]
 
     U --> PANT
     PANT --> VM
@@ -663,7 +665,7 @@ classDiagram
 - Documentación de Koin: <https://insert-koin.io/docs>
 - Documentación de Maps Compose: <https://developers.google.com/maps/documentation/android-sdk/maps-compose>
 - Documentación de Retrofit: <https://square.github.io/retrofit/>
-- Documentación de ThingSpeak: <https://www.mathworks.com/help/thingspeak/>
+- Documentación de Firebase Realtime Database (API REST): <https://firebase.google.com/docs/database/rest/start>
 - Documentación de Mermaid: <https://mermaid.js.org/>
 
 

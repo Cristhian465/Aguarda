@@ -53,6 +53,7 @@ import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.feature.deposito.presentation.DepositoViewModel
 import com.example.aguardapp.feature.deposito.presentation.TipoLlenado
 import com.example.aguardapp.feature.deposito.presentation.formatearMiles
+import com.example.aguardapp.feature.notificaciones.presentation.PruebasNotificaciones
 import org.koin.compose.viewmodel.koinViewModel
 
 private data class Acceso(val ruta: String, val titulo: String, val detalle: String, @param:DrawableRes val icono: Int)
@@ -163,6 +164,7 @@ fun InicioScreen(
                     if (fila.size == 1) Box(Modifier.weight(1f))
                 }
             }
+            PruebasNotificaciones()
         }
     }
 
