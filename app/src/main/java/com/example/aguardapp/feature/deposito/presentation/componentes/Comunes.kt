@@ -1,12 +1,14 @@
 package com.example.aguardapp.feature.deposito.presentation.componentes
 
-import com.example.aguardapp.core.ui.theme.Divisor
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,13 +50,17 @@ import com.example.aguardapp.core.ui.theme.TintaTenue
 fun BarraSuperior(titulo: String, subtitulo: String, onVolver: (() -> Unit)?) {
     IconosClarosEnBarraDeEstado(claros = true)
     Row(
-        Modifier.fillMaxWidth().background(AguaMedia).statusBarsPadding().padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .background(AguaMedia)
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onVolver != null) {
             Box(
-                Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(Blanco.copy(alpha = 0.14f)).clickable(role = Role.Button, onClick = onVolver),
+                Modifier.size(48.dp).clip(CircleShape).background(Blanco.copy(alpha = 0.14f)).clickable(role = Role.Button, onClick = onVolver),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(painterResource(R.drawable.ic_atras), contentDescription = "Volver", modifier = Modifier.size(22.dp), tint = Blanco)
@@ -79,7 +85,7 @@ fun BotonPrincipal(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(CircleShape)
             .background(if (habilitado) color else TintaTenue)
             .clickable(enabled = habilitado, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -95,9 +101,9 @@ fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Mod
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(Blanco)
-            .border(1.5.dp, color, MaterialTheme.shapes.medium)
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.08f))
+            .border(1.5.dp, color.copy(alpha = 0.55f), CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
@@ -109,8 +115,9 @@ fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Mod
 @Composable
 fun TarjetaBlanca(modifier: Modifier = Modifier, padding: Int = 18, contenido: @Composable () -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(Blanco)
-            .border(1.dp, Divisor, MaterialTheme.shapes.large).padding(padding.dp),
+        modifier.fillMaxWidth()
+            .shadow(10.dp, MaterialTheme.shapes.large, ambientColor = AguaMedia.copy(alpha = 0.10f), spotColor = AguaMedia.copy(alpha = 0.14f))
+            .clip(MaterialTheme.shapes.large).background(Blanco).padding(padding.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) { contenido() }
 }

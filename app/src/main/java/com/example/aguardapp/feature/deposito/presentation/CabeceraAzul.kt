@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +50,7 @@ internal fun CabeceraAzul(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(Blanco.copy(alpha = 0.14f))
+                Modifier.size(48.dp).clip(CircleShape).background(Blanco.copy(alpha = 0.14f))
                     .clickable(role = Role.Button, onClick = onVolver),
                 contentAlignment = Alignment.Center
             ) {

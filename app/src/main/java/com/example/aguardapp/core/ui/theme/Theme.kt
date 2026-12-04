@@ -60,11 +60,11 @@ private val esquemaClaro = lightColorScheme(
 )
 
 private val formas = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
@@ -83,13 +83,13 @@ private fun tipografiaCon(fuente: FontFamily): Typography {
         letterSpacing = espaciado.sp
     )
     return Typography(
-        displayLarge = estilo(57, 64, FontWeight.ExtraBold, -0.5),
-        displayMedium = estilo(45, 52, FontWeight.ExtraBold, -0.5),
-        displaySmall = estilo(36, 44, FontWeight.ExtraBold, -0.25),
-        headlineLarge = estilo(32, 40, FontWeight.ExtraBold, -0.25),
-        headlineMedium = estilo(28, 36, FontWeight.Bold),
+        displayLarge = estilo(57, 64, FontWeight.Bold, -0.5),
+        displayMedium = estilo(45, 52, FontWeight.Bold, -0.5),
+        displaySmall = estilo(36, 44, FontWeight.Bold, -0.25),
+        headlineLarge = estilo(30, 38, FontWeight.Bold, -0.25),
+        headlineMedium = estilo(26, 34, FontWeight.Bold),
         headlineSmall = estilo(24, 32, FontWeight.Bold),
-        titleLarge = estilo(22, 28, FontWeight.Bold),
+        titleLarge = estilo(21, 28, FontWeight.Bold),
         titleMedium = estilo(16, 24, FontWeight.Bold, 0.1),
         titleSmall = estilo(14, 20, FontWeight.SemiBold, 0.1),
         bodyLarge = estilo(16, 24, FontWeight.Medium, 0.15),

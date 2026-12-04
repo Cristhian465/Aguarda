@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.ahorro.presentation
 
+import com.example.aguardapp.core.ui.componentes.sombraSuave
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,10 +78,10 @@ private fun FilaRango(indice: Int, rango: Rango, nivelActual: Int) {
     val actual = nivelActual >= rango.desde && (rango.hasta == null || nivelActual <= rango.hasta)
     val logrado = nivelActual >= rango.desde
     Surface(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().sombraSuave(MaterialTheme.shapes.large, 6.dp),
         shape = MaterialTheme.shapes.large,
         color = Blanco,
-        border = BorderStroke(if (actual) 2.dp else 1.dp, if (actual) Ocre else Divisor),
+        border = if (actual) BorderStroke(2.dp, Ocre) else null,
     ) {
         Row(
             Modifier.padding(10.dp),

@@ -785,6 +785,7 @@ app/src/main/java/com/example/aguardapp/
 │   ├── di/AppModule.kt            (Koin: moduloApp, moduloRed y moduloViewModels)
 │   ├── navigation/                (Rutas, AppNavHost, InicioScreen, InicioViewModel)
 │   ├── ui/theme/                  (colores, tema, tipografía, barra de estado)
+│   ├── ui/componentes/            (tonos, iconos de color, accesos en cuadrícula y en fila, sombra suave)
 │   └── util/Reloj.kt              (hora actual y UUID)
 └── feature/
     ├── bienvenida/presentation/   (BienvenidaScreen, BienvenidaViewModel)

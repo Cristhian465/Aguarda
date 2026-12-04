@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.ahorro.presentation
 
+import com.example.aguardapp.core.ui.componentes.sombraSuave
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,10 +43,9 @@ internal fun CalendarioAhorro(hoy: LocalDate, conRacha: Set<LocalDate>) {
     var anio by rememberSaveable { mutableIntStateOf(hoy.year) }
     var mes by rememberSaveable { mutableIntStateOf(hoy.month.ordinal + 1) }
     Surface(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().sombraSuave(MaterialTheme.shapes.large),
         shape = MaterialTheme.shapes.large,
         color = Blanco,
-        border = BorderStroke(1.dp, Divisor),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

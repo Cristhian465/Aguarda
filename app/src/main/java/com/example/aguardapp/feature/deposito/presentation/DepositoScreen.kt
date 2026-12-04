@@ -1,6 +1,6 @@
 package com.example.aguardapp.feature.deposito.presentation
 
-import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.aguardapp.R
+import com.example.aguardapp.core.ui.componentes.Acceso
+import com.example.aguardapp.core.ui.componentes.FilaAcceso
+import com.example.aguardapp.core.ui.componentes.Tono
+import com.example.aguardapp.core.ui.componentes.sombraSuave
 import com.example.aguardapp.core.ui.theme.AguaSuave
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Blanco
@@ -84,17 +88,16 @@ fun DepositoScreen(
         TarjetaSensor(MARGEN)
         TarjetaFuga(MARGEN)
         BotonPrincipal("Registrar llenado completo", { onRegistrarLlenado(TipoLlenado.COMPLETO) }, MARGEN)
-        BotonSecundario("Registrar llenado parcial", { onRegistrarLlenado(TipoLlenado.PARCIAL) }, MARGEN, color = Tinta)
+        BotonSecundario("Registrar llenado parcial", { onRegistrarLlenado(TipoLlenado.PARCIAL) }, MARGEN, color = AguaMedia)
         if (vista != null && vista.deficitLitros > 0) {
-            BotonSecundario(if (vista.faltanConRecortes != null) "Ver mis recortes" else "¿Qué puedo recortar?", onQueRecortar, MARGEN)
+            FilaAcceso(
+                Acceso(if (vista.faltanConRecortes != null) "Ver mis recortes" else "¿Qué puedo recortar?", "Ideas para que te alcance el agua", R.drawable.ic_ahorro, Tono.OCRE, onQueRecortar),
+                MARGEN
+            )
         }
-        TextButton(onAvisos, Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Ver avisos", style = MaterialTheme.typography.labelLarge, color = AguaMedia)
-        }
+        FilaAcceso(Acceso("Ver avisos", "Lo que pasa con tu depósito", R.drawable.ic_campana, Tono.AZUL, onAvisos), MARGEN)
         if (vista != null) {
-            TextButton(onSinAgua, Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Me quedé sin agua antes de lo previsto", style = MaterialTheme.typography.labelLarge, color = AguaMedia)
-            }
+            FilaAcceso(Acceso("Me quedé sin agua", "Antes de lo previsto: ajusta tu estimación", R.drawable.ic_gota, Tono.CORAL, onSinAgua), MARGEN)
         }
     }
 }
@@ -175,7 +178,7 @@ private fun Consumo(vista: DepositoVista, modifier: Modifier) {
 
 @Composable
 private fun RowScope.Cifra(cifra: String, unidad: String, descripcion: String) {
-    Column(Modifier.weight(1f).clip(MaterialTheme.shapes.large).background(Blanco).border(1.dp, Divisor, MaterialTheme.shapes.large).padding(16.dp)) {
+    Column(Modifier.weight(1f).sombraSuave(MaterialTheme.shapes.large).clip(MaterialTheme.shapes.large).background(Blanco).padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
             Text(cifra, style = MaterialTheme.typography.headlineSmall, color = AguaMedia)
             Text(unidad, Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = TintaTenue)

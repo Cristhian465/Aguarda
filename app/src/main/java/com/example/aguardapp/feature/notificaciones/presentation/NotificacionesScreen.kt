@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.notificaciones.presentation
 
+import com.example.aguardapp.core.ui.componentes.sombraSuave
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -136,8 +137,8 @@ private fun FilaNotificacion(notificacion: NotificacionRecibida, abrir: () -> Un
         onClick = abrir,
         shape = MaterialTheme.shapes.large,
         color = if (nueva) Tenue else Blanco,
-        border = BorderStroke(1.dp, if (nueva) AguaMedia.copy(alpha = .18f) else Divisor),
-        modifier = Modifier.fillMaxWidth()
+        border = if (nueva) BorderStroke(1.dp, AguaMedia.copy(alpha = .18f)) else null,
+        modifier = Modifier.fillMaxWidth().sombraSuave(MaterialTheme.shapes.large, 6.dp)
     ) {
         Row(
             Modifier.padding(14.dp),

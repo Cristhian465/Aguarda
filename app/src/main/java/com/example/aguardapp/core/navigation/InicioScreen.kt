@@ -57,21 +57,34 @@ import com.example.aguardapp.feature.deposito.presentation.TipoLlenado
 import com.example.aguardapp.feature.deposito.presentation.formatearMiles
 import com.example.aguardapp.feature.notificaciones.presentation.BandejaViewModel
 import com.example.aguardapp.core.ui.theme.Ocre
-import com.example.aguardapp.feature.notificaciones.presentation.PruebasNotificaciones
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import org.koin.compose.viewmodel.koinViewModel
+import com.example.aguardapp.core.ui.componentes.Acceso
+import com.example.aguardapp.core.ui.componentes.CuadriculaAccesos
+import com.example.aguardapp.core.ui.componentes.Tono
+import com.example.aguardapp.core.ui.theme.Tinta
+import com.example.aguardapp.core.util.Reloj
+import org.koin.compose.koinInject
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 
-private data class Acceso(val ruta: String, val titulo: String, val detalle: String, @param:DrawableRes val icono: Int)
+private data class Destino(val ruta: String, val titulo: String, val detalle: String, @param:DrawableRes val icono: Int, val tono: Tono)
 
-private val accesos = listOf(
-    Acceso(Rutas.MAPA, "Mapa", "Puntos de agua cercanos", R.drawable.ic_mapa),
-    Acceso(Rutas.REPRESAS, "Represas", "Nivel de los embalses", R.drawable.ic_represa),
-    Acceso(Rutas.AHORRO, "Ahorro", "Guardián del Agua", R.drawable.ic_ahorro),
-    Acceso(Rutas.LIGA, "Liga del Agua", "Puntaje, ranking y duelos", R.drawable.ic_ahorro_trofeo),
-    Acceso(Rutas.RECIBOS_EPS, "Recibos EPS", "Consulta tu recibo de agua", R.drawable.ic_recibo),
-    Acceso(Rutas.FAMILIA, "Mi familia", "Comparte el tanque con tu casa", R.drawable.ic_familia),
-    Acceso(Rutas.CORTES, "Avisos EPS", "Cortes y comunicados de agua", R.drawable.ic_avisos_eps)
+private val destinos = listOf(
+    Destino(Rutas.MAPA, "Mapa", "Puntos de agua cercanos", R.drawable.ic_mapa, Tono.AZUL),
+    Destino(Rutas.REPRESAS, "Represas", "Nivel de los embalses", R.drawable.ic_represa, Tono.AZUL),
+    Destino(Rutas.AHORRO, "Ahorro", "Guardián del Agua", R.drawable.ic_ahorro, Tono.VERDE),
+    Destino(Rutas.LIGA, "Liga del Agua", "Puntaje, ranking y duelos", R.drawable.ic_ahorro_trofeo, Tono.OCRE),
+    Destino(Rutas.RECIBOS_EPS, "Recibos EPS", "Consulta tu recibo de agua", R.drawable.ic_recibo, Tono.LILA),
+    Destino(Rutas.FAMILIA, "Mi familia", "Comparte el tanque con tu casa", R.drawable.ic_familia, Tono.VERDE),
+    Destino(Rutas.CORTES, "Avisos EPS", "Cortes y comunicados de agua", R.drawable.ic_avisos_eps, Tono.CORAL)
 )
 
 @Composable
@@ -79,7 +92,8 @@ fun InicioScreen(
     onAbrir: (String) -> Unit,
     onLlenado: (TipoLlenado) -> Unit,
     viewModel: DepositoViewModel = koinViewModel(),
-    bandeja: BandejaViewModel = koinViewModel()
+    bandeja: BandejaViewModel = koinViewModel(),
+    reloj: Reloj = koinInject()
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val sinLeer by bandeja.sinLeer.collectAsStateWithLifecycle()
@@ -88,7 +102,13 @@ fun InicioScreen(
     IconosClarosEnBarraDeEstado(claros = true)
 
     Column(Modifier.fillMaxSize().background(Fondo), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().background(AguaMedia).statusBarsPadding(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                .background(AguaMedia)
+                .statusBarsPadding(),
+            contentAlignment = Alignment.Center
+        ) {
             Row(
                 Modifier.widthIn(max = 620.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -124,7 +144,10 @@ fun InicioScreen(
                 .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Inicio", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(saludo(reloj.ahora().hour), style = MaterialTheme.typography.headlineMedium, color = Tinta)
+                Text("Así va el agua en tu casa", style = MaterialTheme.typography.bodyLarge, color = TintaSuave)
+            }
             Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(AguaProfunda)) {
                 Canvas(Modifier.matchParentSize()) {
                     val x = size.width / 300f
@@ -149,12 +172,14 @@ fun InicioScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                         Button(
                             onClick = { onAbrir(Rutas.MI_DEPOSITO) },
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = AguaClara, contentColor = AguaProfunda)
                         ) { Text("Ver depósito", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         OutlinedButton(
                             onClick = { elegirLlenado = true },
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = AguaProfunda, contentColor = Blanco),
@@ -163,28 +188,8 @@ fun InicioScreen(
                     }
                 }
             }
-            Text("Explorar Aguarda", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            accesos.chunked(2).forEach { fila ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    fila.forEach { acceso ->
-                        OutlinedCard(
-                            onClick = { onAbrir(acceso.ruta) },
-                            modifier = Modifier.weight(1f).aspectRatio(1f),
-                            shape = MaterialTheme.shapes.large
-                        ) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.size(44.dp).clip(MaterialTheme.shapes.small).background(AguaClara), contentAlignment = Alignment.Center) {
-                                    Icon(painterResource(acceso.icono), null, tint = AguaMedia)
-                                }
-                                Text(acceso.titulo, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium)
-                                Text(acceso.detalle, style = MaterialTheme.typography.bodyMedium, color = TintaSuave)
-                            }
-                        }
-                    }
-                    if (fila.size == 1) Box(Modifier.weight(1f))
-                }
-            }
-            PruebasNotificaciones()
+            Text("¿Qué quieres revisar?", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge, color = Tinta)
+            CuadriculaAccesos(destinos.map { Acceso(it.titulo, it.detalle, it.icono, it.tono) { onAbrir(it.ruta) } })
         }
     }
 
@@ -200,4 +205,10 @@ fun InicioScreen(
             dismissButton = { TextButton(onClick = { registrar(TipoLlenado.PARCIAL) }) { Text("Parcial") } }
         )
     }
+}
+
+private fun saludo(hora: Int) = when (hora) {
+    in 5..11 -> "Buenos días"
+    in 12..18 -> "Buenas tardes"
+    else -> "Buenas noches"
 }

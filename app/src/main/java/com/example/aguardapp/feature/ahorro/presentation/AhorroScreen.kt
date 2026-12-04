@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.ahorro.presentation
 
+import com.example.aguardapp.core.ui.componentes.sombraSuave
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -224,10 +225,9 @@ private val VerdeRuta = Color(0xFF24624B)
 private fun TarjetaRacha(dias: Int, hoyHecho: Boolean, modifier: Modifier) {
     val prendida = dias > 0
     Surface(
-        modifier,
+        modifier.sombraSuave(MaterialTheme.shapes.large),
         shape = MaterialTheme.shapes.large,
         color = if (prendida) Ocre else Blanco,
-        border = if (prendida) null else BorderStroke(1.dp, Divisor),
     ) {
         Row(
             Modifier.padding(14.dp),
@@ -273,10 +273,9 @@ private fun TarjetaNivel(t: Tablero, modifier: Modifier) {
         )
     Surface(
         onClick = { verNiveles = true },
-        modifier = modifier,
+        modifier = modifier.sombraSuave(MaterialTheme.shapes.large),
         shape = MaterialTheme.shapes.large,
         color = Blanco,
-        border = BorderStroke(1.dp, Divisor),
     ) {
         Box {
         Row(
@@ -329,8 +328,8 @@ private fun FilaMision(t: Tablero, p: Propuesta, abrir: () -> Unit) {
         onClick = abrir,
         shape = MaterialTheme.shapes.large,
         color = Blanco,
-        border = BorderStroke(1.dp, if (hecha) color.copy(alpha = .35f) else Divisor),
-        modifier = Modifier.fillMaxWidth(),
+        border = if (hecha) BorderStroke(1.5.dp, color.copy(alpha = .35f)) else null,
+        modifier = Modifier.fillMaxWidth().sombraSuave(MaterialTheme.shapes.large, 6.dp),
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -345,12 +344,12 @@ private fun FilaMision(t: Tablero, p: Propuesta, abrir: () -> Unit) {
                         if (m.ruta == Ruta.VERDE) com.example.aguardapp.R.drawable.ic_ahorro
                         else com.example.aguardapp.R.drawable.ic_represa
                 }
-            Box(
-                Modifier.size(44.dp).background(color.copy(alpha = .1f), MaterialTheme.shapes.medium),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(androidx.compose.ui.res.painterResource(icono), null, Modifier.size(24.dp), tint = color)
-            }
+            com.example.aguardapp.core.ui.componentes.IconoTono(
+                icono,
+                if (m.ruta == Ruta.VERDE) com.example.aguardapp.core.ui.componentes.Tono.VERDE
+                else com.example.aguardapp.core.ui.componentes.Tono.AZUL,
+                44.dp,
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     m.titulo,
