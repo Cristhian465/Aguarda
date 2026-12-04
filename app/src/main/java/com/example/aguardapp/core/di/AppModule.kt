@@ -38,6 +38,7 @@ import com.example.aguardapp.feature.mapa.presentation.MapaViewModel
 import com.example.aguardapp.feature.sensor.data.PreferenciasFuga
 import com.example.aguardapp.feature.sensor.data.SensorRepositoryImpl
 import com.example.aguardapp.feature.sensor.data.local.SensorDatabase
+import com.example.aguardapp.feature.sensor.data.remote.ThingSpeakApi
 import com.example.aguardapp.feature.sensor.data.remote.SensorTanqueApi
 import com.example.aguardapp.feature.sensor.domain.repository.SensorRepository
 import com.example.aguardapp.feature.sensor.presentation.FugaViewModel
@@ -74,6 +75,7 @@ private suspend fun obtenerOCrearUsuario(base: AguardAppDatabase): String {
 
 private fun moduloApp(context: Context, base: AguardAppDatabase, usuarioId: String) = module {
     single<Reloj> { RelojDelSistema() }
+    single { com.example.aguardapp.feature.ahorro.data.GuardianRepository(base, get(), get(), get()) }
     single { AhorroLocal(context.getSharedPreferences("ahorro", Context.MODE_PRIVATE)) }
     single { base.usuarioDao() }
     single<DepositoRepository> {
@@ -86,7 +88,8 @@ private fun moduloApp(context: Context, base: AguardAppDatabase, usuarioId: Stri
 }
 
 private fun moduloRed(context: Context) = module {
-    single<SensorRepository> { SensorRepositoryImpl(SensorTanqueApi(), SensorDatabase.crear(context).lecturaDao()) }
+    single { com.example.aguardapp.feature.sensor.data.CanalHogar(context.getSharedPreferences("canales_iot",Context.MODE_PRIVATE),get(),get()) }
+    single<SensorRepository> { SensorRepositoryImpl(SensorTanqueApi(), ThingSpeakApi(), get(), SensorDatabase.crear(context).lecturaDao()) }
     single { PreferenciasFuga(context.getSharedPreferences("fugas", Context.MODE_PRIVATE)) }
     single<AnaApi> {
         Retrofit.Builder()
@@ -100,7 +103,7 @@ private fun moduloRed(context: Context) = module {
 }
 
 private val moduloViewModels = module {
-    viewModel { AhorroViewModel(get(), get()) }
+    viewModel { AhorroViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { InicioViewModel(get(), get()) }
     viewModel { BienvenidaViewModel(get()) }
     viewModel { ConfiguracionViewModel(get()) }

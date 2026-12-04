@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface LecturaSensorDao {
-    @Query("SELECT * FROM lectura_sensor WHERE id = 0")
-    fun observar(): Flow<LecturaSensorEntity?>
+    @Query("SELECT * FROM lectura_sensor WHERE id = :id")
+    fun observar(id: Int): Flow<LecturaSensorEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(lectura: LecturaSensorEntity)

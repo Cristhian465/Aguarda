@@ -8,6 +8,16 @@ import retrofit2.http.POST
 
 /** Funciones de supabase/modo_familia.sql. */
 interface FamiliaApi {
+    @POST("rest/v1/rpc/guardian_sensor")
+    suspend fun canal(@Header("apikey") clave: String, @Header("Authorization") autorizacion: String,
+        @Body envio: com.example.aguardapp.feature.sensor.data.EnvioCanal
+    ): com.example.aguardapp.feature.sensor.data.CanalRemoto
+
+    @POST("rest/v1/rpc/guardian_tablero")
+    suspend fun guardian(@Header("apikey") clave: String, @Header("Authorization") autorizacion: String,
+        @Body envio: com.example.aguardapp.feature.ahorro.data.EnvioGuardian
+    ): com.example.aguardapp.feature.ahorro.data.TableroRemoto
+
     @POST("rest/v1/rpc/familia_crear")
     suspend fun crear(
         @Header("apikey") clave: String,

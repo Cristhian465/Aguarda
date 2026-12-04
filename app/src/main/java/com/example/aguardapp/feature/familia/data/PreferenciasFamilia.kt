@@ -28,11 +28,17 @@ class PreferenciasFamilia(private val preferencias: SharedPreferences) {
     val ultimaSincronizacion: Long? get() = preferencias.getLong(ULTIMA, 0L).takeIf { it > 0 }
 
     /** Id fijo de este teléfono dentro de la familia. */
+    @Synchronized
     fun miembroId(): String = preferencias.getString(MIEMBRO, null)
         ?: UUID.randomUUID().toString().also { preferencias.edit().putString(MIEMBRO, it).commit() }
 
+    val hogarGuardian: String get() = preferencias.getString("guardian_hogar", null) ?: tokenLiga() ?: "individual"
+    val adoptarGuardian: Boolean get() = preferencias.getBoolean("guardian_adoptar", false)
+
     fun entrar(secreto: String, apodo: String, reemplazarDatosLocales: Boolean) {
         preferencias.edit()
+            .putString("guardian_hogar", tokenLigaDe(secreto))
+            .putBoolean("guardian_adoptar", !reemplazarDatosLocales)
             .putString(SECRETO, secreto)
             .putString(APODO, apodo)
             .putBoolean(REEMPLAZO, reemplazarDatosLocales)
@@ -44,7 +50,7 @@ class PreferenciasFamilia(private val preferencias: SharedPreferences) {
     }
 
     fun cambiarSecreto(nuevo: String) {
-        preferencias.edit().putString(SECRETO, nuevo).commit()
+        preferencias.edit().putString("guardian_hogar", hogarGuardian).putString(SECRETO, nuevo).commit()
         secretoGuardado.value = nuevo
     }
 
@@ -60,6 +66,7 @@ class PreferenciasFamilia(private val preferencias: SharedPreferences) {
     /** Sale de la familia. El apodo y el id del teléfono se conservan para la próxima vez. */
     fun salir() {
         preferencias.edit()
+            .remove("guardian_hogar").remove("guardian_adoptar")
             .remove(SECRETO)
             .remove(REEMPLAZO)
             .remove(PERFIL)

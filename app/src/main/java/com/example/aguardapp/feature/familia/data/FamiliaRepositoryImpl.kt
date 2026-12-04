@@ -48,6 +48,8 @@ class FamiliaRepositoryImpl(
     private val preferencias: PreferenciasFamilia,
     private val usuarioId: String,
     private val hoy: () -> LocalDate,
+    private val guardian: com.example.aguardapp.feature.ahorro.data.GuardianRepository,
+    private val canales: com.example.aguardapp.feature.sensor.data.CanalHogar,
     private val clave: String = CLAVE_SUPABASE
 ) : FamiliaRepository {
     private val autorizacion = "Bearer $clave"
@@ -68,6 +70,7 @@ class FamiliaRepositoryImpl(
         api.crear(clave, autorizacion, CrearFamiliaDto(secreto, preferencias.miembroId(), nombre, perfil.aCompartido().aDto()))
             .exigirExito()
         preferencias.entrar(secreto, nombre, reemplazarDatosLocales = false)
+        guardian.preparar(preferencias.hogarGuardian)
     }
 
     override suspend fun unirse(codigo: String, apodo: String): Result<Unit> = llamar {
@@ -144,6 +147,14 @@ class FamiliaRepositoryImpl(
             conocidos = remotos.map { it.id }.toSet(),
             momentoMillis = System.currentTimeMillis()
         )
+        // El tanque ya se sincronizó. Guardián conserva su cola si falla su propia conexión.
+        try {
+            canales.actualizar()
+            guardian.preparar(preferencias.hogarGuardian)
+            guardian.sincronizar(preferencias.hogarGuardian)
+        } catch (e: CancellationException) { throw e }
+        catch (_: IOException) { /* Se reintenta desde Ahorro. */ }
+        catch (_: retrofit2.HttpException) { /* El módulo informa su estado al abrirlo. */ }
         return EstadoSincronizacion(
             miembros = respuesta.miembros.orEmpty().mapNotNull { miembro ->
                 miembro.apodo?.let { MiembroFamilia(it, miembro.propio == true) }

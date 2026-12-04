@@ -106,7 +106,7 @@ fun FamiliaScreen(onVolver: () -> Unit, viewModel: FamiliaViewModel = koinViewMo
     if (confirmarUnion) {
         Confirmacion(
             titulo = "¿Unirte a esta familia?",
-            texto = "Los llenados y el perfil del depósito de este teléfono se reemplazarán por los de tu familia. No se puede deshacer.",
+            texto = "Se usarán el perfil y los llenados de tu familia. Tus próximas misiones sumarán a su represa. Tus XP anteriores quedan en tu historial individual.",
             accion = "Unirme",
             onConfirmar = { confirmarUnion = false; viewModel.unirse() },
             onCancelar = { confirmarUnion = false }
@@ -115,7 +115,7 @@ fun FamiliaScreen(onVolver: () -> Unit, viewModel: FamiliaViewModel = koinViewMo
     if (confirmarSalida) {
         Confirmacion(
             titulo = "¿Salir de la familia?",
-            texto = "Este teléfono dejará de compartir el tanque. Los datos del depósito se quedan en el teléfono.",
+            texto = "Volverás a tu represa individual. Las misiones aportadas a la familia seguirán en su represa. Los datos del depósito se quedan en el teléfono.",
             accion = "Salir",
             onConfirmar = { confirmarSalida = false; viewModel.salir() },
             onCancelar = { confirmarSalida = false }
@@ -179,7 +179,7 @@ private fun TarjetaUnirse(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 6.dp)
         ) { Text("Escanear QR") }
         BotonPrincipal("Unirme", onUnirse, Modifier.padding(top = 8.dp), habilitado = estado.puedeUnirse)
-        Detalle("Al unirte, los datos del depósito de este teléfono se reemplazan por los de tu familia.")
+        Detalle("Al unirte, el depósito pasa a usar los datos familiares. Los próximos XP se sumarán a su represa.")
     }
 }
 

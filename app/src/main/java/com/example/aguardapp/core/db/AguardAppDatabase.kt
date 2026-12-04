@@ -1,5 +1,6 @@
 package com.example.aguardapp.core.db
 
+import com.example.aguardapp.feature.ahorro.data.*
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Database
@@ -25,13 +26,14 @@ private const val NOMBRE_BASE_DE_DATOS = "aguardapp.db"
         EventoLlenadoEntity::class,
         NovedadDepositoEntity::class,
         PlanRecortesEntity::class,
-        PresaEntity::class
+        PresaEntity::class, Aporte::class, Memoria::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)]
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)]
 )
 abstract class AguardAppDatabase : RoomDatabase() {
+    abstract fun guardianDao(): GuardianDao
     abstract fun usuarioDao(): UsuarioDao
     abstract fun depositoDao(): DepositoDao
     abstract fun presaDao(): PresaDao
@@ -40,7 +42,6 @@ abstract class AguardAppDatabase : RoomDatabase() {
     companion object {
         fun crear(context: Context): AguardAppDatabase =
             Room.databaseBuilder(context.applicationContext, AguardAppDatabase::class.java, NOMBRE_BASE_DE_DATOS)
-                .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
 }
