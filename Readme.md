@@ -79,7 +79,7 @@ flowchart TD
 | ✂️ **Qué recortar** | Sugerencias de ahorro cuando el agua no alcanza hasta el próximo llenado |
 | 🏅 **Ahorro** | Guardián del Agua. Misiones de consumo y reserva, una represa por hogar, historial offline y demostración. |
 | 🗺️ **Mapa de cisternas** | Puntos de reparto de agua en Tacna sobre Google Maps, con su horario y estado leídos de Supabase (tabla `punto_cisterna`), la lista de los más cercanos a tu ubicación el aviso "Antes de que se acabe", que te dice a qué cisterna ir antes de quedarte sin agua, y los límites reales de los distritos |
-| 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico, simulado en Wokwi) desde Firebase y lo aplica como nivel actual |
+| 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico) desde Firebase o por Bluetooth y lo aplica como nivel actual |
 | 🔔 **Avisos** | Alerta dentro de la app si el agua no alcanza, si queda menos del 20 % o si falta registrar un llenado |
 | **Avisos EPS** | El módulo de Inicio muestra avisos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. Incluye búsqueda por calle o asociación, guía de sectores y enlace a la publicación original. |
 | 🧾 **Consulta integrada EPS (en validación)** | Vincula la cuenta, conserva la sesión cifrada y consulta el PDF del recibo mediante HTTP en la oficina virtual; extrae consumo, periodo y total con ML Kit dentro del teléfono. Validado con cuenta y recibo reales en el Samsung conectado. |
@@ -119,7 +119,7 @@ Según el Informe de Factibilidad **(FD01, Versión 1.0)**, el proyecto es viabl
 | **UI** | ![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Material 3](https://img.shields.io/badge/Material_3-757575?style=flat-square&logo=materialdesign&logoColor=white) · Jetpack Glance 1.1.1 (widget) · WorkManager 2.10.0 (notificaciones) |
 | **Base de datos** | ![Room](https://img.shields.io/badge/Room_(SQLite)-003B57?style=flat-square&logo=sqlite&logoColor=white) |
 | **Mapas** | ![Google Maps](https://img.shields.io/badge/Google_Maps_Compose-4285F4?style=flat-square&logo=googlemaps&logoColor=white) |
-| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black) |
+| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black) · Bluetooth Low Energy (sensor sin internet) |
 | **DI** | ![Koin](https://img.shields.io/badge/Koin-F5A623?style=flat-square) |
 | **API de cortes** | Python 3.11+, FastAPI, SQLite y lxml. Tesseract es opcional para avisos en imagen. |
 | **Fechas** | ![kotlinx.datetime](https://img.shields.io/badge/kotlinx.datetime-7F52FF?style=flat-square) |
@@ -160,14 +160,13 @@ AguardApp/
 │               ├── 📁 cortes/             Notificaciones de interrupciones consultadas por Retrofit
 │               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar, tendencia por regresión lineal
 │               ├── 📁 mapa/               Mapa de puntos de cisterna, distritos y reportes de vecinos (Google Maps)
-│               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (Firebase Realtime Database por REST)
+│               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (Firebase Realtime Database por REST o Bluetooth LE directo desde el ESP32)
 │               ├── 📁 ahorro/             Guardián del Agua, misiones, represa animada y persistencia Room
 │               ├── 📁 eps/                Consulta del portal, sesión cifrada y OCR del PDF
 │               ├── 📁 widget/             Widget 2x1 del nivel del tanque (Glance): domain · presentation
 │               └── 📁 notificaciones/     Notificaciones fuera de la app (WorkManager): domain · data · presentation
 │
 ├── 📁 backend/                            API de cortes, importadores y pruebas
-├── 📁 iot/wokwi/                          Simulación del sensor: ESP32 + HC-SR04 (diagram.json, sketch.ino)
 │
 └── 📁 informes/                           📋 Documentación académica
     ├── 📄 FD01-Factibilidad.md
@@ -405,6 +404,9 @@ El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTO
 ## 📝 Changelog
 
 ### 2026-12-04
+- [Eliminado] Se quita la simulación del ESP32 del repositorio (carpeta `iot/` de simulación con su circuito, librerías y código). Se conservan las reglas de Firebase en `iot/firebase/database.rules.json`.
+- [Agregado] Sensor del tanque por Bluetooth además de Firebase. Por ahora la fuente activa es Bluetooth, fijada en `FUENTE_DEL_SENSOR` (`data/FuenteFijaSensor.kt`); para volver a Firebase basta cambiar esa constante a `FuenteSensor.INTERNET`. La tarjeta "Sensor del tanque" de Mi depósito solo muestra el estado y el botón "Conectar", que pide el permiso de dispositivos cercanos, busca durante 15 s el ESP32 que anuncia el servicio BLE `4fafc201-1fb5-459e-8fcc-c5c9c331914b`, se conecta y se suscribe a la característica `beb5483e-36e1-4688-b7f5-ea07361b26a8`. Cada aviso del ESP32 es un texto `porcentaje;distanciaCm` (por ejemplo `43.2;51.3`, o solo `43.2`), se fecha con la hora del teléfono, se guarda como última lectura y se aplica al depósito igual que una lectura de Firebase (RN-12). Mientras se usa Bluetooth, el resto de la app (widget, notificaciones, Ahorro) toma la última lectura recibida sin consultar internet, y el historial del sensor queda disponible solo por internet. Al salir de Mi depósito la conexión se cierra. Archivos nuevos en `feature/sensor`: `domain/model/FuenteSensor`, `domain/model/ConexionBluetooth`, `domain/repository/SensorBluetooth`, `domain/repository/PreferenciaFuenteSensor`, `domain/usecase/RecibirLecturasBluetooth`, `data/FuenteFijaSensor`, `data/bluetooth/ProtocoloBluetooth`, `data/bluetooth/SensorBluetoothBle` y `data/bluetooth/PermisosBluetooth`; `SensorRepository` suma `guardarLectura`. Permisos nuevos: `BLUETOOTH_SCAN` (sin ubicación) y `BLUETOOTH_CONNECT` en Android 12+, y `BLUETOOTH`/`BLUETOOTH_ADMIN` hasta Android 11 (que usan la ubicación ya declarada). Pruebas: `ProtocoloBluetoothTest` y `RecibirLecturasBluetoothTest`.
+- [Cambiado] Nuevo estilo visual en toda la app: las cabeceras azules de Inicio, `BarraSuperior` y `CabeceraAzul` quedan con el borde inferior recto (se probó un borde en forma de ola y se descartó). Los accesos de Inicio y de la Liga pasan a mosaicos de color completo con el icono sobre un cuadrado blanco redondeado y el mismo icono grande y tenue en la esquina; si queda un acceso suelto ocupa todo el ancho en horizontal. Los botones, mosaicos, filas y el botón Volver se encogen un poco al presionarlos (0,97), y la cuadrícula de Inicio aparece de forma escalonada solo la primera vez. Las filas de acceso llevan la flecha dentro de un círculo de su color. Nuevo archivo `core/ui/componentes/Movimiento.kt` (`escalaAlPresionar`, `entradaEscalonada` y la curva `SalidaSuave`).
 - [Cambiado] Widget del tanque: el dibujo del tanque, el porcentaje y los textos se mueven un poco a la derecha (margen izquierdo extra del 6 % del tamaño del widget); el icono de conexión no cambia (`ContenidoWidget.kt`).
 - [Eliminado] Inicio: se quita la sección temporal "Pruebas de notificaciones" con sus botones de ejemplo (`PruebasNotificaciones.kt`, `notificacionDePrueba()` y su prueba `NotificacionDePruebaTest`). Queda solo el botón "Probar notificación" de la tarjeta de permisos en Avisos EPS.
 - [Cambiado] Mapa, pantalla "Puntos de cisterna": el mapa ocupa ahora casi toda la pantalla y la lista de cisternas (con "Tu agua alcanza hasta el próximo llenado") va en un panel inferior deslizable que asoma 190 dp; se arrastra hacia arriba para ver la lista completa (hasta el 80 % del alto) y se desplaza dentro del panel. Al tocar una cisterna, el panel baja y el mapa se centra en ella. En pantalla completa el panel se oculta (`MapaScreen.kt`).
@@ -429,7 +431,7 @@ El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTO
 ### 2026-11-30
 - [Cambiado] El sensor del tanque lee los datos del ESP32 desde Firebase Realtime Database (API REST, sin SDK). `ThingSpeakApi` pasa a llamarse `SensorTanqueApi`: lee `tanque/ultima` (última lectura) y `tanque/lecturas` (historial para el detector de fugas), con los campos `porcentaje`, `distanciaCm` y `medidoEn` (milisegundos). La URL de la base va en la constante `URL_BASE_DATOS_SENSOR`; mientras esté vacía la tarjeta indica "El sensor del tanque aún no está configurado".
 - [Cambiado] `SensorRepositoryImpl` pide el historial en milisegundos; se eliminó la conversión de fechas al formato de ThingSpeak. Dominio, pantallas, widget y notificaciones no cambian.
-- [Cambiado] `iot/wokwi/sketch.ino` escribe cada medición en Firebase (`PUT tanque/ultima` y `POST tanque/lecturas`, con la hora del servidor). Reglas de la base en `iot/firebase/database.rules.json`. Prueba `SensorTanqueApiTest`.
+- [Cambiado] El código del ESP32 escribe cada medición en Firebase (`PUT tanque/ultima` y `POST tanque/lecturas`, con la hora del servidor). Reglas de la base en `iot/firebase/database.rules.json`. Prueba `SensorTanqueApiTest`.
 
 ### 2026-11-27
 - [Cambiado] Widget del tanque separado en capas: `domain` (`EstadoTanque` y caso de uso `ObtenerEstadoTanque`, con las reglas puras `estadoTanque` y `estaConectado`) y `presentation` (`NivelTanqueReceiver`, `NivelTanqueWidget`, `ContenidoWidget` e `ImagenTanque`). El caso de uso se inyecta con Koin (`core/di/ModuloWidget.kt`). Fondo azul `#1B3554` liso con esquinas redondeadas, sin ondas. Pruebas en `EstadoTanqueTest`.
@@ -489,7 +491,7 @@ El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTO
 - [Eliminado] `claves.properties`, la lectura de claves en `app/build.gradle.kts` (`Properties`, `manifestPlaceholders`, `buildConfigField`) y `buildConfig = true`.
 - [Eliminado] Las comprobaciones "sin configurar" que ya no pueden ocurrir: `SensorRepository.estaConfigurado`, `RankingRepository.conectado` y la tarjeta "El ranking todavía no está conectado".
 - [Eliminado] Código sin uso: íconos `ic_info`, `ic_reloj` e `ic_flecha_abajo`, `ExampleUnitTest.kt`, las dependencias `ui-tooling` / `ui-tooling-preview` (no hay `@Preview`) y un import sin uso.
-- [Eliminado] Los comentarios `//` y `/* */` (incluidos los KDoc `/** */`) de todo el código propio: Kotlin de `app/src`, `app/build.gradle.kts` y `iot/wokwi/sketch.ino`. Los archivos de la plantilla del proyecto quedan como estaban.
+- [Eliminado] Los comentarios `//` y `/* */` (incluidos los KDoc `/** */`) de todo el código propio: Kotlin de `app/src`, `app/build.gradle.kts` y el código del ESP32. Los archivos de la plantilla del proyecto quedan como estaban.
 - [Corregido] `SeccionRanking` usa `LocalLifecycleOwner` de `androidx.lifecycle.compose` (el de `compose.ui.platform` está obsoleto).
 - Inicio reemplaza la barra inferior y muestra el nivel del depósito, un acceso a llenado y tarjetas independientes para Mapa, Represas, Ahorro, Liga del Agua y Recibos EPS.
 - Se aplica la paleta azul al tema. Recibos EPS agrupa la consulta en línea y la lectura por foto. Liga usa el recibo guardado como referencia de consumo sin gestionar la cuenta EPS. Se reutilizan las claves locales para conservar los recibos anteriores.
@@ -513,7 +515,7 @@ El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTO
 ### 2026-11-11
 - [Agregado] Feature `mapa`, cisternas cercanas en pantalla: al abrir el mapa con permiso de ubicación, se lee la ubicación una sola vez (`UbicacionRepository`, con `LocationManagerCompat`, sin guardar la coordenada) y bajo el mapa aparece la lista "Cisternas cercanas" con la distancia ("a 1.2 km"), el horario y el estado. Sin permiso, sin ubicación o sin puntos a menos de 10 km, se listan todos los puntos con un aviso. Al tocar una fila, el mapa se centra en ese punto y abre su ficha. Leyenda de colores (Activo, En ruta, Terminado) sobre el mapa. `UbicacionRepository` se registra en `moduloApp` (Koin).
 - [Agregado] Feature `mapa`, dominio de cisternas cercanas: `Coordenada.distanciaKmHasta` (distancia real con la fórmula de Haversine), el modelo `CisternaCercana` y el caso de uso `BuscarCisternasCercanas` (descarta los puntos a más de 10 km y ordena del más cercano al más lejano, incluidos los que ya terminaron). Con 14 pruebas unitarias en `app/src/test/.../feature/mapa/` (distancia, búsqueda y formato de la distancia).
-- [Agregado] `iot/wokwi/`: código del ESP32 con sensor ultrasónico que publica el nivel del tanque en ThingSpeak.
+- [Agregado] Código del ESP32 con sensor ultrasónico que publica el nivel del tanque en ThingSpeak.
 - [Agregado] `claves.properties`: claves compartidas del equipo; `local.properties` tiene prioridad si define una clave.
 - [Agregado] Feature `sensor`: tarjeta "Sensor del tanque" en Mi depósito que consulta cada 20 s el canal de ThingSpeak (Retrofit, inyectado con Koin en `moduloRed`). Una lectura más reciente que el último nivel registrado se aplica sola; una edición manual posterior se respeta hasta la siguiente lectura. El botón "Usar esta medición como nivel actual" la vuelve a aplicar.
 - [Corregido] Consumo absurdo (p. ej. 144000 L/h): un "me quedé sin agua" registrado menos de 1 h después del llenado ya no se usa para calcular el consumo.

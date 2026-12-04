@@ -26,7 +26,7 @@
 | 2.0 | DJ - JL - CM - IS | — | — | 02/10/2026 | Actualización a la arquitectura de AguardApp: Android nativo, MVVM + DDD, módulo Depósito y base de datos local |
 | 2.1 | DJ - JL - CM - IS | — | — | 02/10/2026 | Se agrega la pantalla Avisos (RF-09) y se actualiza la base de datos a la versión 2 |
 | 2.2 | DJ - JL - CM - IS | — | — | 14/10/2026 | Se alinea con el código: plan de recortes (tabla `plan_recortes`, base de datos versión 3 con `AutoMigration`), secuencias y clases corregidas, inyección con Koin y respaldo automático desactivado |
-| 2.3 | DJ - JL - CM - IS | — | — | 11/11/2026 | Se agregan las funcionalidades `mapa` (Google Maps) y `sensor` (Retrofit + ThingSpeak, con un ESP32 simulado en Wokwi), la barra inferior, los ViewModels inyectados con Koin (`koinViewModel()`) y los servicios externos en los diagramas de componentes y despliegue |
+| 2.3 | DJ - JL - CM - IS | — | — | 11/11/2026 | Se agregan las funcionalidades `mapa` (Google Maps) y `sensor` (Retrofit + ThingSpeak, con un ESP32), la barra inferior, los ViewModels inyectados con Koin (`koinViewModel()`) y los servicios externos en los diagramas de componentes y despliegue |
 
 ---
 
@@ -785,7 +785,7 @@ app/src/main/java/com/example/aguardapp/
 │   ├── di/AppModule.kt            (Koin: moduloApp, moduloRed y moduloViewModels)
 │   ├── navigation/                (Rutas, AppNavHost, InicioScreen, InicioViewModel)
 │   ├── ui/theme/                  (colores, tema, tipografía, barra de estado)
-│   ├── ui/componentes/            (tonos, iconos de color, accesos en cuadrícula y en fila, sombra suave)
+│   ├── ui/componentes/            (tonos, iconos de color, accesos en cuadrícula y en fila, sombra suave y animaciones al presionar)
 │   └── util/Reloj.kt              (hora actual y UUID)
 └── feature/
     ├── bienvenida/presentation/   (BienvenidaScreen, BienvenidaViewModel)
@@ -798,9 +798,9 @@ app/src/main/java/com/example/aguardapp/
     │   ├── data/     MapaRepositoryImpl (puntos de prueba)
     │   └── presentation/  MapaScreen · MapaViewModel
     └── sensor/
-        ├── domain/   model/ (LecturaSensor) · repository/
-        ├── data/     SensorRepositoryImpl · remote/SensorTanqueApi
-        └── presentation/  TarjetaSensor · SensorViewModel
+        ├── domain/   model/ (LecturaSensor, FuenteSensor, ConexionBluetooth) · repository/ (SensorRepository, SensorBluetooth, PreferenciaFuenteSensor) · usecase/ (RecibirLecturasBluetooth, DetectarFuga)
+        ├── data/     SensorRepositoryImpl · FuenteFijaSensor · remote/SensorTanqueApi · bluetooth/ (ProtocoloBluetooth, SensorBluetoothBle, PermisosBluetooth)
+        └── presentation/  TarjetaSensor (estado y botón Conectar por Bluetooth) · SensorViewModel
 ```
 
 Los casos de uso se agrupan por tema: `CalcularDeposito.kt` contiene `ArmarDeposito`, `DeclararSinAgua` e `HistorialDeposito`; `EstimarConsumo.kt` contiene también `ParametrosConsumo`, con todas las constantes del cálculo; y `CalcularRecortes.kt` contiene `SituacionRecortes` y `RecorteSugerido`.
@@ -892,7 +892,7 @@ flowchart TB
       DB[(Almacenamiento interno: aguardapp.db)]
       APP <--> DB
     end
-    subgraph TANK[Tanque del hogar - prototipo simulado en Wokwi]
+    subgraph TANK[Tanque del hogar]
       ESP[ESP32 + sensor ultrasónico HC-SR04]
     end
     subgraph CLOUD[Internet]
@@ -905,7 +905,7 @@ flowchart TB
     ESP -- WiFi, HTTP cada 20 s --> TS
 ```
 
-La aplicación se distribuye como un único APK y no requiere servidor propio ni cuenta de usuario. La gestión del depósito funciona sin internet; el mapa necesita conexión para cargar las calles y el sensor para leer su último dato. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04, simulado en Wokwi, que mide la distancia hasta el agua, calcula el porcentaje de llenado y lo publica en un canal de Firebase (campo 1: porcentaje; campo 2: distancia en cm).
+La aplicación se distribuye como un único APK y no requiere servidor propio ni cuenta de usuario. La gestión del depósito funciona sin internet; el mapa necesita conexión para cargar las calles y el sensor para leer su último dato. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04 que mide la distancia hasta el agua, calcula el porcentaje de llenado y lo publica en Firebase (porcentaje y distancia en cm) o lo envía al teléfono por Bluetooth Low Energy con el texto `porcentaje;distanciaCm`.
 
 ---
 

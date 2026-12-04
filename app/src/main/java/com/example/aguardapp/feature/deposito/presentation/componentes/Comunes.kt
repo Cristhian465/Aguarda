@@ -1,5 +1,9 @@
 package com.example.aguardapp.feature.deposito.presentation.componentes
 
+import com.example.aguardapp.core.ui.componentes.escalaAlPresionar
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +55,6 @@ fun BarraSuperior(titulo: String, subtitulo: String, onVolver: (() -> Unit)?) {
     IconosClarosEnBarraDeEstado(claros = true)
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
             .background(AguaMedia)
             .statusBarsPadding()
             .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
@@ -59,8 +62,10 @@ fun BarraSuperior(titulo: String, subtitulo: String, onVolver: (() -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onVolver != null) {
+            val fuente = remember { MutableInteractionSource() }
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(Blanco.copy(alpha = 0.14f)).clickable(role = Role.Button, onClick = onVolver),
+                Modifier.size(48.dp).escalaAlPresionar(fuente).clip(CircleShape).background(Blanco.copy(alpha = 0.14f))
+                    .clickable(fuente, LocalIndication.current, role = Role.Button, onClick = onVolver),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(painterResource(R.drawable.ic_atras), contentDescription = "Volver", modifier = Modifier.size(22.dp), tint = Blanco)
@@ -81,13 +86,15 @@ fun BotonPrincipal(
     color: Color = AguaMedia,
     habilitado: Boolean = true
 ) {
+    val fuente = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .escalaAlPresionar(fuente)
             .clip(CircleShape)
             .background(if (habilitado) color else TintaTenue)
-            .clickable(enabled = habilitado, role = Role.Button, onClick = onClick)
+            .clickable(fuente, LocalIndication.current, enabled = habilitado, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -97,14 +104,16 @@ fun BotonPrincipal(
 
 @Composable
 fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Coral) {
+    val fuente = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .escalaAlPresionar(fuente)
             .clip(CircleShape)
             .background(color.copy(alpha = 0.08f))
             .border(1.5.dp, color.copy(alpha = 0.55f), CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(fuente, LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {

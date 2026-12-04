@@ -104,7 +104,6 @@ fun InicioScreen(
     Column(Modifier.fillMaxSize().background(Fondo), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                 .background(AguaMedia)
                 .statusBarsPadding(),
             contentAlignment = Alignment.Center

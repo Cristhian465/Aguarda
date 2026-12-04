@@ -10,6 +10,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import com.example.aguardapp.feature.sensor.data.remote.ThingSpeakApi
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import com.example.aguardapp.feature.sensor.domain.model.FuenteSensor
+import com.example.aguardapp.feature.sensor.domain.repository.PreferenciaFuenteSensor
 import com.example.aguardapp.feature.sensor.data.local.LecturaSensorDao
 import com.example.aguardapp.feature.sensor.data.local.LecturaSensorEntity
 import com.example.aguardapp.feature.sensor.data.remote.SensorTanqueApi
@@ -20,7 +23,8 @@ class SensorRepositoryImpl(
     private val firebase: SensorTanqueApi,
     private val thingSpeak: ThingSpeakApi,
     private val canales: CanalHogar,
-    private val dao: LecturaSensorDao
+    private val dao: LecturaSensorDao,
+    private val preferencia: PreferenciaFuenteSensor
 ) : SensorRepository {
     @Volatile private var historialEnCache: Pair<String, List<LecturaSensor>>? = null
 
@@ -31,6 +35,7 @@ class SensorRepositoryImpl(
     private fun CanalSensor?.cacheId() = this?.canal?.toInt() ?: 0
 
     override suspend fun actualizarDesdeApi(): Result<LecturaSensor> {
+        if (preferencia.fuente.value == FuenteSensor.BLUETOOTH) return ultimaPorBluetooth()
         return try {
             canales.refrescarParaLectura()
             val canal = canales.actual()
@@ -50,8 +55,21 @@ class SensorRepositoryImpl(
         }
     }
 
+    override suspend fun guardarLectura(lectura: LecturaSensor) {
+        dao.guardar(lectura.aEntidad(canales.actual().cacheId()))
+    }
+
+    private suspend fun ultimaPorBluetooth(): Result<LecturaSensor> {
+        val guardada = dao.observar(canales.actual().cacheId()).first()?.aDominio()
+        return if (guardada != null) Result.success(guardada)
+        else Result.failure(IllegalStateException("Conecta el sensor por Bluetooth"))
+    }
+
     @OptIn(ExperimentalTime::class)
     override suspend fun lecturasEntre(desde: Instant, hasta: Instant): Result<List<LecturaSensor>> {
+        if (preferencia.fuente.value == FuenteSensor.BLUETOOTH) {
+            return Result.failure(IllegalStateException("El historial del sensor solo llega por internet"))
+        }
         val canal = canales.actual()
         val periodo = "${canal?.canal ?: "firebase"}/$desde/$hasta"
         historialEnCache?.takeIf { it.first == periodo }?.let { return Result.success(it.second) }
