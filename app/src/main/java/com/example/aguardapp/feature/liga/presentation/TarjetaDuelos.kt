@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.liga.presentation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,6 @@ import kotlin.math.roundToInt
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.AguaProfunda
 import com.example.aguardapp.core.ui.theme.Blanco
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.feature.deposito.presentation.componentes.TarjetaBlanca
@@ -64,7 +64,7 @@ private fun TarjetaDeDuelo(duelo: Duelo, miUbigeo: String?) {
             Text(
                 "VS",
                 Modifier.align(Alignment.CenterVertically).clip(CircleShape).background(AguaProfunda).padding(horizontal = 10.dp, vertical = 6.dp),
-                fontFamily = FuenteTexto, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Blanco
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Blanco
             )
             LadoDelDuelo(duelo.visitante, puntosVisitante, miUbigeo, Modifier.weight(1f))
         }
@@ -79,7 +79,7 @@ private fun TarjetaDeDuelo(duelo: Duelo, miUbigeo: String?) {
             Modifier.align(Alignment.CenterHorizontally).clip(CircleShape)
                 .background(ganador?.let { colorDelDistrito(it.ubigeo).copy(alpha = 0.35f) } ?: GrisLiga)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
-            fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Tinta
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Tinta
         )
     }
 }
@@ -90,13 +90,13 @@ private fun LadoDelDuelo(fila: FilaRanking, puntos: Double, miUbigeo: String?, m
         Box(Modifier.size(14.dp).clip(CircleShape).background(colorDelDistrito(fila.ubigeo)))
         Text(
             nombreCorto(fila.nombre),
-            fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Tinta, textAlign = TextAlign.Center
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Tinta, textAlign = TextAlign.Center
         )
         if (fila.ubigeo == miUbigeo) {
-            Text("Tu distrito", fontFamily = FuenteTexto, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AguaMedia)
+            Text("Tu distrito", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = AguaMedia)
         }
-        Text("${puntos.roundToInt()}", fontFamily = FuenteTexto, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
-        Text("puntos", fontFamily = FuenteTexto, fontSize = 11.sp, color = TintaSuave)
+        Text("${puntos.roundToInt()}", style = MaterialTheme.typography.headlineMedium, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
+        Text("puntos", style = MaterialTheme.typography.labelSmall, color = TintaSuave)
     }
 }
 

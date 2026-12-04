@@ -111,10 +111,10 @@ private fun TarjetaDelTanque(capacidadLitros: Int?, modifier: Modifier) {
         TanqueLleno()
         capacidadLitros?.let {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-                Text(formatearMiles(it), fontFamily = FuenteTexto, fontSize = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.14).sp, color = AguaMedia)
-                Text("L", Modifier.padding(bottom = 7.dp), fontFamily = FuenteTexto, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TintaTenue)
+                Text(formatearMiles(it), style = MaterialTheme.typography.displaySmall, fontSize = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.14).sp, color = AguaMedia)
+                Text("L", Modifier.padding(bottom = 7.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TintaTenue)
             }
         }
-        Text("capacidad completa de tu tanque", fontFamily = FuenteTexto, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
+        Text("capacidad completa de tu tanque", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TintaSuave)
     }
 }

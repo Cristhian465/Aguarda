@@ -16,7 +16,12 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 @Composable
-internal fun PaisajeGuardian(xp: Long, etapa: Int, gesto: String) {
+internal fun PaisajeGuardian(
+    xp: Long,
+    etapa: Int,
+    gesto: String,
+    modifier: Modifier = Modifier.fillMaxWidth().height(200.dp),
+) {
     val altura =
         animateFloatAsState(
             (18 + 46 * (1 - exp(-xp / 1150.0))).toFloat(),
@@ -33,7 +38,7 @@ internal fun PaisajeGuardian(xp: Long, etapa: Int, gesto: String) {
             )
     val vegetacion = animateFloatAsState(etapa.toFloat(), tween(900), label = "Vegetación")
     Canvas(
-        Modifier.fillMaxWidth().height(200.dp).semantics {
+        modifier.semantics {
             contentDescription = "Represa virtual de Tacna. ${rangos[etapa]}. Gota $gesto."
         }
     ) {

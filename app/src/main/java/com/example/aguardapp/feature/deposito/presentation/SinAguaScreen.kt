@@ -26,13 +26,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Coral
 import com.example.aguardapp.core.ui.theme.Divisor
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.IconosClarosEnBarraDeEstado
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaSuave
@@ -68,7 +66,7 @@ fun SinAguaScreen(
             BotonPrincipal(if (uiState.guardando) "Registrando…" else "Registrar", viewModel::onRegistrar, MARGEN, color = Coral, habilitado = !uiState.guardando)
             Text(
                 "Con este registro la app aprende tu consumo real y ajusta la proyección del próximo día.",
-                MARGEN, fontFamily = FuenteTexto, fontSize = 12.sp, color = TintaSuave
+                MARGEN, style = MaterialTheme.typography.bodySmall, color = TintaSuave
             )
         }
     }
@@ -88,8 +86,8 @@ private fun Comparacion(vista: SinAguaVista, modifier: Modifier) {
 @Composable
 private fun FilaDeComparacion(etiqueta: String, valor: String, colorValor: Color) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(etiqueta, Modifier.weight(1f).padding(end = 12.dp), fontFamily = FuenteTexto, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
-        Text(valor, fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colorValor)
+        Text(etiqueta, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TintaSuave)
+        Text(valor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colorValor)
     }
 }
 
@@ -116,6 +114,6 @@ private fun FilaDeOpcion(texto: String, seleccionada: Boolean, onElegir: () -> U
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = seleccionada, onClick = onElegir, colors = RadioButtonDefaults.colors(selectedColor = AguaMedia))
-        Text(texto, fontFamily = FuenteTexto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Tinta)
+        Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Tinta)
     }
 }

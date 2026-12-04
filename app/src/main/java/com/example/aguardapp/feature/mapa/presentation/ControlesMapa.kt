@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.mapa.presentation
 
+import androidx.compose.material3.MaterialTheme
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,11 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Blanco
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 
 private val PERMISOS_UBICACION = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
@@ -50,9 +49,7 @@ fun BotonVolverALaLista(modifier: Modifier = Modifier, onClick: () -> Unit) {
             .background(AguaMedia)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        fontFamily = FuenteTexto,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
         color = Blanco
     )
 }
@@ -66,9 +63,7 @@ fun BotonReportar(modifier: Modifier = Modifier, onClick: () -> Unit) {
             .background(Blanco)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        fontFamily = FuenteTexto,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
         color = AguaMedia
     )
 }
@@ -82,9 +77,7 @@ fun BotonColores(conColores: Boolean, modifier: Modifier = Modifier, onClick: ()
             .background(if (conColores) AguaMedia else Blanco)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        fontFamily = FuenteTexto,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
         color = if (conColores) Blanco else AguaMedia
     )
 }

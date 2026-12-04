@@ -1,5 +1,8 @@
 package com.example.aguardapp.core.navigation
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -86,7 +88,7 @@ fun InicioScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AguaSuave), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(AguaSuave), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_gota), null, tint = Blanco)
                 }
                 Text(
@@ -111,7 +113,7 @@ fun InicioScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Inicio", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AguaProfunda)) {
+            Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(AguaProfunda)) {
                 Canvas(Modifier.matchParentSize()) {
                     val x = size.width / 300f
                     val y = size.height / 150f
@@ -128,22 +130,24 @@ fun InicioScreen(
                     Text("Mi depósito", style = MaterialTheme.typography.titleMedium, color = Blanco, fontWeight = FontWeight.Bold)
                     if (deposito != null) {
                         Text("${deposito.porcentaje} %", style = MaterialTheme.typography.displayMedium, color = Blanco, fontWeight = FontWeight.ExtraBold)
-                        Text("${formatearMiles(deposito.nivelLitros)} L disponibles de ${formatearMiles(deposito.capacidadLitros)} L", color = AguaClara)
+                        Text("${formatearMiles(deposito.nivelLitros)} L disponibles de ${formatearMiles(deposito.capacidadLitros)} L", style = MaterialTheme.typography.bodyLarge, color = AguaClara)
                     } else {
-                        Text(if (estado.cargando) "Consultando nivel…" else "Registra un llenado para ver la reserva.", color = AguaClara)
+                        Text(if (estado.cargando) "Consultando nivel…" else "Registra un llenado para ver la reserva.", style = MaterialTheme.typography.bodyLarge, color = AguaClara)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                         Button(
                             onClick = { onAbrir(Rutas.MI_DEPOSITO) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = AguaClara, contentColor = AguaProfunda)
-                        ) { Text("Ver depósito") }
+                        ) { Text("Ver depósito", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         OutlinedButton(
                             onClick = { elegirLlenado = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = AguaProfunda, contentColor = Blanco),
                             border = androidx.compose.foundation.BorderStroke(1.dp, AguaClara)
-                        ) { Text("Registrar llenado") }
+                        ) { Text("Registrar llenado", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
             }
@@ -151,12 +155,16 @@ fun InicioScreen(
             accesos.chunked(2).forEach { fila ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     fila.forEach { acceso ->
-                        OutlinedCard(onClick = { onAbrir(acceso.ruta) }, modifier = Modifier.weight(1f).aspectRatio(1f)) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AguaClara), contentAlignment = Alignment.Center) {
+                        OutlinedCard(
+                            onClick = { onAbrir(acceso.ruta) },
+                            modifier = Modifier.weight(1f).aspectRatio(1f),
+                            shape = MaterialTheme.shapes.large
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.size(44.dp).clip(MaterialTheme.shapes.small).background(AguaClara), contentAlignment = Alignment.Center) {
                                     Icon(painterResource(acceso.icono), null, tint = AguaMedia)
                                 }
-                                Text(acceso.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(acceso.titulo, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium)
                                 Text(acceso.detalle, style = MaterialTheme.typography.bodyMedium, color = TintaSuave)
                             }
                         }

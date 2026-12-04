@@ -27,7 +27,6 @@ import com.example.aguardapp.core.ui.theme.AguaClara
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.AguaProfunda
 import com.example.aguardapp.core.ui.theme.Blanco
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.feature.mapa.presentation.colorDelDistrito
 
@@ -82,12 +81,12 @@ private fun ResumenDeLaSemana(estado: LigaUiState, ranking: RankingLigaUiState) 
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AguaProfunda).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("Tu semana", fontFamily = FuenteTexto, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AguaClara)
+        Text("Tu semana", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = AguaClara)
         Text(
             puntaje?.let { "${it.total} / 100" } ?: "Sin puntaje aún",
-            fontFamily = FuenteTexto, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Blanco
+            style = MaterialTheme.typography.headlineLarge, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Blanco
         )
-        Text(detalleDeConsumo(estado.resumen), fontFamily = FuenteTexto, fontSize = 14.sp, color = AguaClara)
+        Text(detalleDeConsumo(estado.resumen), style = MaterialTheme.typography.bodyMedium, color = AguaClara)
         if (ranking.participa && miDistrito != null) {
             Row(
                 Modifier.padding(top = 6.dp),
@@ -97,7 +96,7 @@ private fun ResumenDeLaSemana(estado: LigaUiState, ranking: RankingLigaUiState) 
                 Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(colorDelDistrito(miDistrito.ubigeo)))
                 Text(
                     "${miDistrito.nombre}: ${detalleDeMiDistrito(ranking.filas, ranking.ubigeoElegido)}",
-                    fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Blanco
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Blanco
                 )
             }
         }

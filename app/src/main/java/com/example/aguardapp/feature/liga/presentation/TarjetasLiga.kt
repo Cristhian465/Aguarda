@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.liga.presentation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import com.example.aguardapp.core.ui.theme.AguaMedia
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.feature.deposito.presentation.componentes.BotonPrincipal
@@ -39,7 +39,7 @@ fun TarjetaMarcarNivel(estado: LigaUiState, capacidad: Int, onCambiar: (Int) -> 
         Text(
             "${estado.nivelElegido} L de $capacidad L",
             Modifier.padding(top = 8.dp),
-            fontFamily = FuenteTexto, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = AguaMedia
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = AguaMedia
         )
         Slider(
             value = estado.nivelElegido.toFloat().coerceIn(0f, capacidad.toFloat()),
@@ -61,7 +61,7 @@ fun TarjetaConsumo(resumen: ResumenSemanal) {
         } else {
             Text(
                 "${actual.roundToInt()} L por persona al día",
-                fontFamily = FuenteTexto, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Tinta
+                style = MaterialTheme.typography.titleLarge, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Tinta
             )
         }
         resumen.lineaBase?.let { Detalle("Tu consumo habitual: ${it.roundToInt()} L por persona al día") }
@@ -83,7 +83,7 @@ fun TarjetaPuntaje(resumen: ResumenSemanal) {
 
 @Composable
 private fun Desglose(puntaje: PuntajeHogar, resumen: ResumenSemanal) {
-    Text("${puntaje.total} / 100", fontFamily = FuenteTexto, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = AguaMedia)
+    Text("${puntaje.total} / 100", style = MaterialTheme.typography.headlineMedium, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = AguaMedia)
     Fila("Mejora frente a tu consumo habitual", puntaje.puntosMejora, CalcularPuntaje.PESO_MEJORA)
     Fila("Retos cumplidos (${resumen.diasConRetos} de 7 días)", puntaje.puntosRetos, CalcularPuntaje.PESO_RETOS)
     Fila("Constancia (${resumen.diasConMarca} de 7 días)", puntaje.puntosConstancia, CalcularPuntaje.PESO_CONSTANCIA)
@@ -95,17 +95,17 @@ private fun Desglose(puntaje: PuntajeHogar, resumen: ResumenSemanal) {
 @Composable
 private fun Fila(texto: String, puntos: Int, maximo: Int) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(texto, Modifier.weight(1f), fontFamily = FuenteTexto, fontSize = 13.sp, color = TintaSuave)
-        Text("$puntos / $maximo", fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Tinta)
+        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = TintaSuave)
+        Text("$puntos / $maximo", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Tinta)
     }
 }
 
 @Composable
 internal fun Titulo(texto: String, color: Color = Tinta) {
-    Text(texto, fontFamily = FuenteTexto, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = color)
+    Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = color)
 }
 
 @Composable
 internal fun Detalle(texto: String) {
-    Text(texto, fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
+    Text(texto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TintaSuave)
 }

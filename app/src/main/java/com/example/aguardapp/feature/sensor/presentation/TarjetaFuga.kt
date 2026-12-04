@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.sensor.presentation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -7,12 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Coral
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.feature.deposito.presentation.componentes.TarjetaBlanca
@@ -31,7 +30,7 @@ fun TarjetaFuga(modifier: Modifier = Modifier, viewModel: FugaViewModel = koinVi
             )
             Detalle("Revisa el inodoro, la boya del tanque y las llaves que gotean.")
             TextButton(viewModel::onFuiYo) {
-                Text("Fui yo: usé agua de madrugada", fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AguaMedia)
+                Text("Fui yo: usé agua de madrugada", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = AguaMedia)
             }
         }
         uiState.estado == EstadoFuga.SIN_FUGA -> TarjetaBlanca(modifier) {
@@ -43,10 +42,10 @@ fun TarjetaFuga(modifier: Modifier = Modifier, viewModel: FugaViewModel = koinVi
 
 @Composable
 private fun Titulo(texto: String, color: Color) {
-    Text(texto, fontFamily = FuenteTexto, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = color)
+    Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = color)
 }
 
 @Composable
 private fun Detalle(texto: String) {
-    Text(texto, fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
+    Text(texto, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TintaSuave)
 }

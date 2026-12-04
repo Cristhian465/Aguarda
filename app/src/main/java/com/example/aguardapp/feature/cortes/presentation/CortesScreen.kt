@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,8 +37,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.aguardapp.core.ui.theme.AguaClara
 import com.example.aguardapp.core.ui.theme.AguaMedia
+import com.example.aguardapp.core.ui.theme.Blanco
 import com.example.aguardapp.core.ui.theme.Coral
 import com.example.aguardapp.core.ui.theme.Fondo
 import com.example.aguardapp.core.ui.theme.TintaSuave
@@ -187,12 +191,18 @@ private fun TarjetaCorte(corte: CorteAgua, sectores: List<SectorEps>) {
     var errorAlAbrir by remember(corte.url) { mutableStateOf(false) }
     var textoCompleto by rememberSaveable(corte.id) { mutableStateOf(false) }
     TarjetaBlanca {
-        Text(
-            CategoriaAviso.entries.firstOrNull { it.name == corte.categoria }?.etiqueta ?: "Comunicado",
-            color = if (corte.tipo == "IMPREVISTO") Coral else AguaMedia,
-            fontWeight = FontWeight.Bold
-        )
-        Text(corte.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Surface(
+            shape = MaterialTheme.shapes.extraSmall,
+            color = if (corte.tipo == "IMPREVISTO") Coral else AguaMedia
+        ) {
+            Text(
+                CategoriaAviso.entries.firstOrNull { it.name == corte.categoria }?.etiqueta ?: "Comunicado",
+                Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (corte.tipo == "IMPREVISTO") Blanco else AguaClara
+            )
+        }
+        Text(corte.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = AguaMedia)
         if (corte.distritos.isNotEmpty()) DetalleCorte(corte.distritos.joinToString())
         val zonas = sectores.filter { it.id in corte.sectores }.joinToString { it.etiqueta }
         if (zonas.isNotEmpty()) {

@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.deposito.presentation.componentes
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,7 +59,7 @@ private val OPCIONES_DE_TIPO: List<Triple<TipoReservorio, String, Int>> = listOf
 @Composable
 fun SeccionConfiguracion(titulo: String, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(titulo.uppercase(), fontFamily = FuenteTexto, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.88.sp, color = TintaTenue)
+        Text(titulo.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.88.sp, color = TintaTenue)
         contenido()
     }
 }
@@ -87,7 +88,7 @@ private fun OpcionDeTipo(etiqueta: String, icono: Int, activa: Boolean, modifier
     ) {
         Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(24.dp), tint = if (activa) AguaMedia else TintaTenue)
         Text(
-            etiqueta, fontFamily = FuenteTexto, fontSize = 10.5.sp, lineHeight = 13.sp, textAlign = TextAlign.Center,
+            etiqueta, style = MaterialTheme.typography.labelSmall, lineHeight = 13.sp, textAlign = TextAlign.Center,
             fontWeight = if (activa) FontWeight.Bold else FontWeight.Medium, color = if (activa) AguaMedia else TintaSuave
         )
     }
@@ -99,10 +100,10 @@ fun ControlDeCapacidad(litros: Int, onCambiar: (Int) -> Unit) {
     TarjetaBlanca {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-                Text(formatearMiles(litros), fontFamily = FuenteTexto, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.56).sp, color = Tinta)
-                Text("L", Modifier.padding(bottom = 4.dp), fontFamily = FuenteTexto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TintaTenue)
+                Text(formatearMiles(litros), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, letterSpacing = (-0.56).sp, color = Tinta)
+                Text("L", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = TintaTenue)
             }
-            Text("típico 1 000 – 2 500 L", Modifier.padding(bottom = 4.dp), fontFamily = FuenteTexto, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = TintaTenue)
+            Text("típico 1 000 – 2 500 L", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = TintaTenue)
         }
         Slider(
             value = litros.toFloat(),
@@ -130,9 +131,9 @@ fun ControlDeHabitantes(valor: Int, onCambiar: (Int) -> Unit) {
     TarjetaBlanca(padding = 16) {
         Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BotonCuadrado("−", Fondo, TintaSuave, 40) { onCambiar(-1) }
-            Text("$valor", fontFamily = FuenteTexto, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Tinta)
+            Text("$valor", style = MaterialTheme.typography.headlineMedium, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Tinta)
             BotonCuadrado("+", Tenue, AguaMedia, 40) { onCambiar(1) }
-            Text("define los L/hab·día", fontFamily = FuenteTexto, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = TintaTenue)
+            Text("define los L/hab·día", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = TintaTenue)
         }
     }
 }
@@ -141,7 +142,7 @@ fun ControlDeHabitantes(valor: Int, onCambiar: (Int) -> Unit) {
 fun ControlCompacto(valor: Int, onCambiar: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         BotonCuadrado("−", Fondo, TintaSuave, 24) { onCambiar(-1) }
-        Text("$valor", fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Tinta)
+        Text("$valor", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Tinta)
         BotonCuadrado("+", Tenue, AguaMedia, 24) { onCambiar(1) }
     }
 }
@@ -159,7 +160,7 @@ private fun BotonCuadrado(simbolo: String, fondo: Color, color: Color, tamano: I
 @Composable
 fun FilaDeHabito(etiqueta: String, modifier: Modifier = Modifier, valor: @Composable () -> Unit) {
     Row(modifier.fillMaxWidth().height(24.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(etiqueta, fontFamily = FuenteTexto, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
+        Text(etiqueta, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TintaSuave)
         valor()
     }
 }
@@ -168,8 +169,7 @@ fun FilaDeHabito(etiqueta: String, modifier: Modifier = Modifier, valor: @Compos
 fun FilaSiNo(etiqueta: String, activo: Boolean, onAlternar: () -> Unit) {
     FilaDeHabito(etiqueta, Modifier.toggleable(value = activo, role = Role.Switch, onValueChange = { onAlternar() })) {
         Text(
-            if (activo) "Sí" else "No", fontFamily = FuenteTexto, fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold, color = if (activo) AguaMedia else TintaTenue
+            if (activo) "Sí" else "No", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (activo) AguaMedia else TintaTenue
         )
     }
 }
