@@ -4,6 +4,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.datetime.LocalDateTime
 import com.example.aguardapp.feature.notificaciones.domain.model.AvisoReciente
 import com.example.aguardapp.feature.notificaciones.domain.model.Revision
+import com.example.aguardapp.feature.notificaciones.domain.repository.BandejaNotificaciones
 import com.example.aguardapp.feature.notificaciones.domain.repository.EstadoNotificacionesRepository
 import com.example.aguardapp.feature.notificaciones.domain.repository.FuentesNotificaciones
 import com.example.aguardapp.feature.notificaciones.domain.repository.Notificador
@@ -12,6 +13,7 @@ class RevisarNotificaciones(
     private val fuentes: FuentesNotificaciones,
     private val estados: EstadoNotificacionesRepository,
     private val notificador: Notificador,
+    private val bandeja: BandejaNotificaciones,
     private val ahora: () -> LocalDateTime
 ) {
     suspend operator fun invoke() = revisar(obtener { fuentes.nivelActual() }, obtener { fuentes.avisoMasReciente() })
@@ -28,7 +30,10 @@ class RevisarNotificaciones(
             ahora = momento
         )
         val resultado = evaluarNotificaciones(revision, estados.leer())
-        resultado.notificaciones.forEach(notificador::mostrar)
+        resultado.notificaciones.forEach { notificacion ->
+            notificador.mostrar(notificacion)
+            obtener { bandeja.guardar(notificacion, momento) }
+        }
         estados.guardar(resultado.estado)
     }
 

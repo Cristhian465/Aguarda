@@ -55,7 +55,11 @@ import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.feature.deposito.presentation.DepositoViewModel
 import com.example.aguardapp.feature.deposito.presentation.TipoLlenado
 import com.example.aguardapp.feature.deposito.presentation.formatearMiles
+import com.example.aguardapp.feature.notificaciones.presentation.BandejaViewModel
+import com.example.aguardapp.core.ui.theme.Ocre
 import com.example.aguardapp.feature.notificaciones.presentation.PruebasNotificaciones
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import org.koin.compose.viewmodel.koinViewModel
 
 private data class Acceso(val ruta: String, val titulo: String, val detalle: String, @param:DrawableRes val icono: Int)
@@ -74,9 +78,11 @@ private val accesos = listOf(
 fun InicioScreen(
     onAbrir: (String) -> Unit,
     onLlenado: (TipoLlenado) -> Unit,
-    viewModel: DepositoViewModel = koinViewModel()
+    viewModel: DepositoViewModel = koinViewModel(),
+    bandeja: BandejaViewModel = koinViewModel()
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    val sinLeer by bandeja.sinLeer.collectAsStateWithLifecycle()
     val deposito = estado.vista
     var elegirLlenado by rememberSaveable { mutableStateOf(false) }
     IconosClarosEnBarraDeEstado(claros = true)
@@ -99,11 +105,17 @@ fun InicioScreen(
                     color = Blanco
                 )
                 IconButton(onClick = { onAbrir(Rutas.NOTIFICACIONES) }) {
-                    Icon(
-                        painterResource(R.drawable.ic_campana),
-                        contentDescription = "Notificaciones",
-                        tint = Blanco
-                    )
+                    BadgedBox(badge = {
+                        if (sinLeer > 0) Badge(containerColor = Ocre, contentColor = Blanco) {
+                            Text(if (sinLeer > 9) "9+" else "$sinLeer")
+                        }
+                    }) {
+                        Icon(
+                            painterResource(R.drawable.ic_campana),
+                            contentDescription = if (sinLeer > 0) "Notificaciones, $sinLeer sin leer" else "Notificaciones",
+                            tint = Blanco
+                        )
+                    }
                 }
             }
         }

@@ -29,3 +29,12 @@ data class EstadoNotificaciones(
 )
 
 data class ResultadoRevision(val notificaciones: List<Notificacion>, val estado: EstadoNotificaciones)
+
+data class NotificacionRecibida(
+    val id: Long,
+    val tipo: TipoNotificacion,
+    val titulo: String,
+    val mensaje: String,
+    val recibidaEn: LocalDateTime,
+    val leida: Boolean
+)

@@ -195,9 +195,9 @@ flowchart TB
     WPRES --> WDOM
     WDOM --> SDOM
     subgraph NOT[feature/notificaciones]
-      NPRES[presentation: TarjetaNotificaciones + EstadoPermiso]
+      NPRES[presentation: TarjetaNotificaciones + EstadoPermiso + NotificacionesScreen + BandejaViewModel]
       NDOM[domain: evaluarNotificaciones + RevisarNotificaciones]
-      NDAT[data: RevisarNotificacionesWorker + NotificadorAndroid]
+      NDAT[data: RevisarNotificacionesWorker + NotificadorAndroid + BandejaNotificacionesRoom]
     end
     NPRES --> NDOM
     NDAT -. implementa .-> NDOM
@@ -209,6 +209,7 @@ flowchart TB
     NAV --> AHORRO
     AHORRO --> GS[RPC familiar de aportes y canal IoT]
     AHORRO --> GD[Room: guardian_aporte y guardian_memoria]
+    NOT --> NB[Room: notificacion_recibida]
     NAV --> PRES
     NAV --> DOM
     NAV --> MPRES

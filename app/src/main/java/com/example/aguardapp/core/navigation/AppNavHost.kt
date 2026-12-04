@@ -1,5 +1,6 @@
 package com.example.aguardapp.core.navigation
 
+import com.example.aguardapp.feature.notificaciones.presentation.NotificacionesScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,15 +69,7 @@ fun AppNavHost(rutaInicial: String, hayConfiguracion: Boolean) {
         }
 
         composable(Rutas.NOTIFICACIONES) {
-            ConBarraDelSistema {
-                Column(Modifier.fillMaxSize().background(Fondo)) {
-                    BarraSuperior(
-                        "Notificaciones",
-                        "No hay notificaciones",
-                        onVolver = { navController.popBackStack() }
-                    )
-                }
-            }
+            ConBarraDelSistema { NotificacionesScreen(onVolver = { navController.popBackStack() }) }
         }
 
         composable(Rutas.FAMILIA) {
