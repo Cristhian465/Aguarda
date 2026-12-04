@@ -1,10 +1,10 @@
 package com.example.aguardapp.feature.ahorro.presentation
 
-import androidx.compose.animation.AnimatedVisibility
+import com.example.aguardapp.core.ui.componentes.sombraSuave
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,12 +17,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.aguardapp.core.navigation.Rutas
 import com.example.aguardapp.core.ui.theme.*
 import com.example.aguardapp.feature.ahorro.domain.*
 import com.example.aguardapp.feature.deposito.presentation.VolverAlInicio
 import kotlinx.coroutines.delay
-import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -32,7 +30,6 @@ fun AhorroScreen(
     viewModel: AhorroViewModel = koinViewModel(),
 ) {
     val tablero by viewModel.tablero.collectAsStateWithLifecycle()
-    val aviso by viewModel.aviso.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.actualizar() }
     val t = tablero
     if (t == null) {
@@ -41,23 +38,16 @@ fun AhorroScreen(
         }
         return
     }
-    key(t.hogar) { ContenidoGuardian(t, aviso, viewModel, onVolver, abrir) }
+    key(t.hogar) { ContenidoGuardian(t, viewModel, onVolver) }
 }
 
 @Composable
 private fun ContenidoGuardian(
     t: Tablero,
-    aviso: String,
     vm: AhorroViewModel,
     volver: () -> Unit,
-    abrir: (String) -> Unit,
 ) {
-    var filtro by rememberSaveable { mutableStateOf<Ruta?>(null) }
     var detalle by rememberSaveable { mutableStateOf<Mision?>(null) }
-    var seccion by rememberSaveable { mutableStateOf("") }
-    var dia by remember { mutableStateOf(t.hoy) }
-    var editarSensor by remember { mutableStateOf(false) }
-    val canal by vm.canal.collectAsStateWithLifecycle()
     var info by rememberSaveable { mutableStateOf(false) }
     var anterior by remember { mutableLongStateOf(t.xp) }
     var celebrar by remember { mutableStateOf("") }
@@ -66,8 +56,8 @@ private fun ContenidoGuardian(
         anterior = t.xp
         if (t.xp > antes) {
             celebrar =
-                if (nivelGuardian(antes) < t.nivel) "¡Nivel ${t.nivel}! ${rangos[t.etapaActual]}"
-                else "+${t.xp-antes} XP para tu represa"
+                if (nivelGuardian(antes) < t.nivel) "¡Nivel ${t.nivel}!"
+                else "+${t.xp-antes} XP"
             delay(3200)
         }
         celebrar = ""
@@ -83,9 +73,8 @@ private fun ContenidoGuardian(
             hechas > 0 -> "motivando"
             else -> "neutral"
         }
-    val siguiente = listOf(5, 10, 20).getOrNull(t.etapaActual)
     IconosClarosEnBarraDeEstado(claros = true)
-    Column(Modifier.fillMaxSize().background(Fondo).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(Fondo)) {
         Column(
             Modifier.fillMaxWidth().background(AguaProfunda).statusBarsPadding().padding(16.dp)
         ) {
@@ -107,148 +96,68 @@ private fun ContenidoGuardian(
                 color = AguaClara,
             )
         }
-        PaisajeGuardian(t.xp, t.etapaActual, gesto)
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Represa virtual · progreso en misiones", color = TintaSuave)
-            val pendientes = t.aportes.count { it.pendiente }
-            if (t.contexto.familia && pendientes > 0)
-                Text("$pendientes aportes por sincronizar", color = TintaSuave)
-            Titulo("Nivel ${t.nivel} · ${rangos[etapa(t.nivel)]}")
-            val avance =
-                animateFloatAsState(
-                    ((t.xp - umbral(t.nivel)).toFloat() / (umbral(t.nivel + 1) - umbral(t.nivel))),
-                    label = "XP",
-                )
-            LinearProgressIndicator(progress = { avance.value }, modifier = Modifier.fillMaxWidth())
-            Text("${t.xp} / ${umbral(t.nivel+1)} XP   ·   Racha de ${t.racha} días")
-            Text(
-                siguiente?.let {
-                    "Próxima mejora al nivel $it · ${listOf("Sendero y arboleda","Infraestructura comunitaria","Comunidad sostenible")[t.etapaActual]}"
-                } ?: "Comunidad sostenible desbloqueada",
-                color = TintaSuave,
-            )
-            AnimatedVisibility(celebrar.isNotEmpty()) {
-                Text(celebrar, color = AguaProfunda, fontWeight = FontWeight.Bold)
+        Box {
+            PaisajeGuardian(t.xp, t.etapaActual, gesto)
+            androidx.compose.animation.AnimatedVisibility(
+                celebrar.isNotEmpty(),
+                Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+            ) {
+                Surface(shape = CircleShape, color = Ocre) {
+                    Text(
+                        celebrar,
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Blanco,
+                    )
+                }
+            }
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TarjetaRacha(t.racha, t.dias.contains(t.hoy), Modifier.weight(1f).fillMaxHeight())
+                TarjetaNivel(t, Modifier.weight(1f).fillMaxHeight())
             }
             if (t.demo) {
-                Text("Reserva ficticia · ${t.contexto.reserva}")
                 Row {
                     TextButton({ vm.demo(true) }) { Text("Reiniciar demo") }
                     TextButton({ vm.demo(false) }) { Text("Salir de demo") }
                 }
             }
-            Text(t.propuestas.first().motivo, color = TintaSuave)
-            Titulo("Misiones de hoy")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Ruta.entries.forEach { ruta ->
-                    val lista = diarias.filter { it.mision.ruta == ruta }
-                    val color = if (ruta == Ruta.VERDE) Color(0xFF24624B) else AguaProfunda
-                    Surface(
-                        onClick = { filtro = if (filtro == ruta) null else ruta },
-                        modifier = Modifier.weight(1f),
-                        color = if (filtro == ruta) color else color.copy(alpha = .09f),
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            val tinta = if (filtro == ruta) Blanco else color
-                            Text(
-                                if (ruta == Ruta.VERDE) "Ruta verde" else "Ruta azul",
-                                color = tinta,
-                            )
-                            Text(ruta.titulo, fontWeight = FontWeight.Bold, color = tinta)
-                            Text(
-                                "${lista.count { t.aporte(it.mision)?.activo==true }}/${lista.size} hoy",
-                                color = tinta,
-                            )
-                        }
-                    }
+            CalendarioAhorro(t.hoy, t.dias)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Misiones de hoy",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Tinta,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(shape = CircleShape, color = if (hechas == diarias.size) Ocre else Tenue) {
+                    Text(
+                        "$hechas/${diarias.size}",
+                        Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (hechas == diarias.size) Blanco else AguaMedia,
+                    )
                 }
             }
-            if (filtro != null) TextButton({ filtro = null }) { Text("Ver todas") }
-            fun seleccionar(p: Propuesta) {
-                vm.iniciar(t, p)
-                detalle = p.mision
-            }
-            for (p in diarias.filter { filtro == null || it.mision.ruta == filtro }) FilaMision(
-                t,
-                p,
-            ) {
-                seleccionar(p)
-            }
-            Text(
-                "$hechas de ${diarias.size} misiones · ${t.activos.filter { it.fecha==t.hoy.toString() }.sumOf { Mision.valueOf(it.mision).xp }} XP hoy"
-            )
             LinearProgressIndicator(
                 progress = { hechas.toFloat() / diarias.size.coerceAtLeast(1) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(8.dp),
+                color = Ocre,
+                trackColor = Tenue,
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
-            listOf("Semana y mes", "Calendario e insignias", "Mi familia").forEach { nombre ->
-                OutlinedButton(
-                    { seccion = if (seccion == nombre) "" else nombre },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(nombre)
-                }
-                if (seccion == nombre)
-                    when (nombre) {
-                        "Semana y mes" ->
-                            t.propuestas
-                                .filter { it.mision.frecuencia != Frecuencia.DIARIA }
-                                .forEach { p -> FilaMision(t, p) { seleccionar(p) } }
-                        "Calendario e insignias" -> {
-                            RachaSemanal(t.racha, t.hoy, t.dias)
-                            Text(
-                                "Mejor racha: ${mejorRacha(t.dias)} días · ${t.dias.size} días con actividad"
-                            )
-                            val rutasDia =
-                                t.activos
-                                    .groupBy { LocalDate.parse(it.fecha) }
-                                    .mapValues { (_, filas) ->
-                                        filas.map { Mision.valueOf(it.mision).ruta }.toSet()
-                                    }
-                            CalendarioAhorro(t.hoy, t.dias, rutasDia) { dia = it }
-                            Text("Actividad · $dia", fontWeight = FontWeight.Bold)
-                            val filas = t.activos.filter { it.fecha == dia.toString() }
-                            if (filas.isEmpty()) Text("Sin actividad registrada")
-                            filas.forEach {
-                                val m = Mision.valueOf(it.mision)
-                                Text("${m.ruta.titulo} · ${m.titulo} · ${it.autor} · ${m.xp} XP")
-                            }
-                            InsigniasGuardian(t)
-                        }
-                        else -> {
-                            if (t.contexto.familia)
-                                Text(
-                                    "Una sola represa para el hogar. Cada hábito personal cuenta y cada misión compartida se premia una vez."
-                                )
-                            if (!t.demo) {
-                                TextButton({ editarSensor = true }) {
-                                    Text(
-                                        canal?.let { "Sensor · canal $it" } ?: "Vincular sensor IoT"
-                                    )
-                                }
-                                t.contexto.lecturaSensor?.let {
-                                    Text("Última lectura del sensor: $it")
-                                }
-                                TextButton({ abrir(Rutas.MI_DEPOSITO) }) {
-                                    Text("Ver mi depósito y sensor")
-                                }
-                                TextButton({ abrir(Rutas.FAMILIA) }) {
-                                    Text(
-                                        if (t.contexto.familia) "Gestionar familia"
-                                        else "Vincular mi familia"
-                                    )
-                                }
-                                if (t.contexto.familia)
-                                    TextButton(vm::actualizar) { Text("Sincronizar aportes") }
-                                if (aviso.isNotEmpty()) Text(aviso)
-                            }
-                        }
-                    }
-            }
-            if (!t.demo) {
-                TextButton({ abrir(Rutas.LIGA) }) { Text("Ir a Liga del Agua") }
-                TextButton({ vm.demo(true) }) { Text("Probar demostración") }
+            for (p in diarias) FilaMision(t, p) {
+                vm.iniciar(t, p)
+                detalle = p.mision
             }
         }
     }
@@ -263,48 +172,6 @@ private fun ContenidoGuardian(
             },
             confirmButton = { TextButton({ info = false }) { Text("Entendido") } },
         )
-    if (editarSensor) {
-        var id by remember { mutableStateOf(canal.orEmpty()) }
-        var clave by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { editarSensor = false },
-            title = { Text("Canal del depósito") },
-            text = {
-                Column {
-                    Text(
-                        "Usa el canal ThingSpeak de tu sensor. En modo familia se comparte con sus integrantes."
-                    )
-                    OutlinedTextField(
-                        id,
-                        { id = it },
-                        singleLine = true,
-                        label = { Text("Número de canal") },
-                    )
-                    OutlinedTextField(
-                        clave,
-                        { clave = it },
-                        singleLine = true,
-                        label = { Text("Clave de lectura (canal privado)") },
-                        visualTransformation =
-                            androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    {
-                        vm.guardarCanal(id, clave)
-                        editarSensor = false
-                    },
-                    enabled =
-                        com.example.aguardapp.feature.sensor.data.CanalSensor(id, clave).valido(),
-                ) {
-                    Text("Guardar canal")
-                }
-            },
-            dismissButton = { TextButton({ editarSensor = false }) { Text("Cancelar") } },
-        )
-    }
     val m = detalle
     if (m != null) {
         val fila = t.aporte(m)
@@ -352,49 +219,167 @@ private fun ContenidoGuardian(
     }
 }
 
+private val VerdeRuta = Color(0xFF24624B)
+
 @Composable
-private fun Titulo(texto: String) =
-    Text(texto, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Tinta)
+private fun TarjetaRacha(dias: Int, hoyHecho: Boolean, modifier: Modifier) {
+    val prendida = dias > 0
+    Surface(
+        modifier.sombraSuave(MaterialTheme.shapes.large),
+        shape = MaterialTheme.shapes.large,
+        color = if (prendida) Ocre else Blanco,
+    ) {
+        Row(
+            Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                Modifier.size(44.dp)
+                    .background(if (prendida) Blanco.copy(alpha = .22f) else Tenue, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    androidx.compose.ui.res.painterResource(com.example.aguardapp.R.drawable.ic_ahorro_racha),
+                    "Racha",
+                    Modifier.size(28.dp),
+                    tint = if (prendida) Blanco else TintaSuave.copy(alpha = .5f),
+                )
+            }
+            Column {
+                Text(
+                    "$dias",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = if (prendida) Blanco else Tinta,
+                )
+                Text(
+                    if (!prendida) "Sin racha" else if (hoyHecho) if (dias == 1) "día de racha" else "días de racha" else "¡No la pierdas!",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (prendida) Blanco else TintaSuave,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaNivel(t: Tablero, modifier: Modifier) {
+    var verNiveles by rememberSaveable { mutableStateOf(false) }
+    if (verNiveles) HojaNiveles(t.nivel) { verNiveles = false }
+    val avance by
+        animateFloatAsState(
+            ((t.xp - umbral(t.nivel)).toFloat() / (umbral(t.nivel + 1) - umbral(t.nivel))),
+            label = "XP",
+        )
+    Surface(
+        onClick = { verNiveles = true },
+        modifier = modifier.sombraSuave(MaterialTheme.shapes.large),
+        shape = MaterialTheme.shapes.large,
+        color = Blanco,
+    ) {
+        Box {
+        Row(
+            Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    progress = { avance },
+                    modifier = Modifier.fillMaxSize(),
+                    color = AguaMedia,
+                    trackColor = Tenue,
+                    strokeWidth = 5.dp,
+                    gapSize = 0.dp,
+                )
+                Text("${t.nivel}", style = MaterialTheme.typography.titleMedium, color = AguaMedia)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Nivel ${t.nivel}", style = MaterialTheme.typography.titleMedium, color = Tinta)
+                Text(
+                    "${t.xp}/${umbral(t.nivel + 1)} XP",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TintaSuave,
+                    maxLines = 1,
+                )
+            }
+        }
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp).background(Ocre.copy(alpha = .14f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    androidx.compose.ui.res.painterResource(com.example.aguardapp.R.drawable.ic_ahorro_trofeo),
+                    "Ver niveles",
+                    Modifier.size(16.dp),
+                    tint = Ocre,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun FilaMision(t: Tablero, p: Propuesta, abrir: () -> Unit) {
     val m = p.mision
+    val hecha = t.aporte(m)?.activo == true
+    val color = if (m.ruta == Ruta.VERDE) VerdeRuta else AguaMedia
     Surface(
         onClick = abrir,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = Blanco,
-        modifier = Modifier.fillMaxWidth(),
+        border = if (hecha) BorderStroke(1.5.dp, color.copy(alpha = .35f)) else null,
+        modifier = Modifier.fillMaxWidth().sombraSuave(MaterialTheme.shapes.large, 6.dp),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                "${m.ruta.titulo} · ${m.frecuencia.name.lowercase()} · ${m.xp} XP",
-                color = TintaSuave,
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val icono =
+                when (m) {
+                    Mision.RECIBO -> com.example.aguardapp.R.drawable.ic_recibo
+                    Mision.FAMILIA -> com.example.aguardapp.R.drawable.ic_familia
+                    else ->
+                        if (m.ruta == Ruta.VERDE) com.example.aguardapp.R.drawable.ic_ahorro
+                        else com.example.aguardapp.R.drawable.ic_represa
+                }
+            com.example.aguardapp.core.ui.componentes.IconoTono(
+                icono,
+                if (m.ruta == Ruta.VERDE) com.example.aguardapp.core.ui.componentes.Tono.VERDE
+                else com.example.aguardapp.core.ui.componentes.Tono.AZUL,
+                44.dp,
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val icono =
-                    when (m) {
-                        Mision.RECIBO -> com.example.aguardapp.R.drawable.ic_recibo
-                        Mision.FAMILIA -> com.example.aguardapp.R.drawable.ic_familia
-                        else ->
-                            if (m.ruta == Ruta.VERDE) com.example.aguardapp.R.drawable.ic_ahorro
-                            else com.example.aguardapp.R.drawable.ic_represa
-                    }
-                Icon(
-                    androidx.compose.ui.res.painterResource(icono),
-                    null,
-                    Modifier.size(22.dp),
-                    tint = AguaProfunda,
+            Column(Modifier.weight(1f)) {
+                Text(
+                    m.titulo,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Tinta,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
-                Text(m.titulo, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Tinta)
+                Text(
+                    "${m.ruta.titulo} · +${m.xp} XP",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = color,
+                )
             }
-            Text(
-                if (t.aporte(m)?.activo == true) "Completada · ${t.aporte(m)?.autor}"
-                else m.instruccion,
-                color = TintaSuave,
-            )
+            Box(
+                Modifier.size(28.dp)
+                    .then(
+                        if (hecha) Modifier.background(color, CircleShape)
+                        else Modifier.border(2.dp, Divisor, CircleShape)
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (hecha)
+                    Icon(
+                        androidx.compose.ui.res.painterResource(com.example.aguardapp.R.drawable.ic_check),
+                        "Completada",
+                        Modifier.size(16.dp),
+                        tint = Blanco,
+                    )
+            }
         }
     }
 }

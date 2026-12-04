@@ -28,7 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Coral
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.IconosClarosEnBarraDeEstado
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaSuave
@@ -64,7 +63,7 @@ fun QueRecortarScreen(
             Text(
                 "Los litros salen de los hábitos de tu hogar y del tiempo que falta para que llegue el agua " +
                     "(${uiState.textoProximoLlenado}). Lo que marques se guarda hasta entonces.",
-                MARGEN, fontFamily = FuenteTexto, fontSize = 12.sp, color = TintaSuave
+                MARGEN, style = MaterialTheme.typography.bodySmall, color = TintaSuave
             )
         }
     }
@@ -73,11 +72,11 @@ fun QueRecortarScreen(
 @Composable
 private fun ResumenDelAhorro(uiState: QueRecortarUiState, modifier: Modifier) {
     TarjetaBlanca(modifier) {
-        Text("Ahorras ${formatearMiles(uiState.litrosGanados)} L", fontFamily = FuenteTexto, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AguaMedia)
+        Text("Ahorras ${formatearMiles(uiState.litrosGanados)} L", style = MaterialTheme.typography.titleLarge, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AguaMedia)
         if (uiState.cubreElDeficit) {
-            Text("¡Con esto te alcanza hasta el próximo llenado!", fontFamily = FuenteTexto, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AguaMedia)
+            Text("¡Con esto te alcanza hasta el próximo llenado!", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = AguaMedia)
         } else {
-            Text("Aún te faltan ${formatearMiles(uiState.litrosQueFaltan)} L", fontFamily = FuenteTexto, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Coral)
+            Text("Aún te faltan ${formatearMiles(uiState.litrosQueFaltan)} L", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Coral)
         }
     }
 }
@@ -92,8 +91,8 @@ private fun FilaDeRecomendacion(sugerido: RecorteSugerido, marcada: Boolean, onA
                 colors = CheckboxDefaults.colors(checkedColor = AguaMedia)
             )
             Column(Modifier.weight(1f)) {
-                Text(sugerido.recomendacion.descripcion, fontFamily = FuenteTexto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Tinta)
-                Text("Ahorras ${formatearMiles(sugerido.litros)} L", fontFamily = FuenteTexto, fontSize = 12.sp, color = TintaSuave)
+                Text(sugerido.recomendacion.descripcion, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Tinta)
+                Text("Ahorras ${formatearMiles(sugerido.litros)} L", style = MaterialTheme.typography.bodySmall, color = TintaSuave)
             }
         }
     }

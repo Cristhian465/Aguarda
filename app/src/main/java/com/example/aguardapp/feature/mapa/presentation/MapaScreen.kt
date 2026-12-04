@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -31,6 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.aguardapp.core.ui.theme.Blanco
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -52,8 +57,10 @@ import com.example.aguardapp.feature.mapa.domain.model.Coordenada
 
 private const val ZOOM_INICIAL = 12.5f
 private const val ZOOM_PUNTO = 15f
-private const val PROPORCION_DEL_MAPA = 0.55f
+private const val PROPORCION_MAXIMA_DE_LA_LISTA = 0.8f
+private val ALTO_ASOMO = 190.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,13 +92,46 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
                 uiState.puntos.associate { it.id to MarkerState(it.ubicacion.aLatLng()) }
             }
             val alcance = rememberCoroutineScope()
-            val desplazamiento = rememberScrollState()
+            val hoja = rememberBottomSheetScaffoldState()
+            val listaDesplazable = rememberScrollState()
+            LaunchedEffect(pantallaCompleta) {
+                if (pantallaCompleta) hoja.bottomSheetState.partialExpand()
+            }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val altoDisponible = maxHeight
-                val altoDelMapa = if (pantallaCompleta) altoDisponible else altoDisponible * PROPORCION_DEL_MAPA
-                Column(Modifier.fillMaxSize().verticalScroll(desplazamiento, enabled = !pantallaCompleta)) {
-                    Box(Modifier.fillMaxWidth().height(altoDelMapa)) {
-                        MapaDeCisternas(camara, uiState, marcadores, permisoConcedido, pantallaCompleta, conColores) { punto ->
+                val asomo = if (pantallaCompleta) 0.dp else ALTO_ASOMO
+                BottomSheetScaffold(
+                    scaffoldState = hoja,
+                    sheetPeekHeight = asomo,
+                    sheetSwipeEnabled = !pantallaCompleta,
+                    sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    sheetContainerColor = Blanco,
+                    sheetShadowElevation = 12.dp,
+                    sheetContent = {
+                        if (!pantallaCompleta) {
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .heightIn(max = altoDisponible * PROPORCION_MAXIMA_DE_LA_LISTA)
+                                    .verticalScroll(listaDesplazable)
+                                    .padding(bottom = 16.dp)
+                            ) {
+                                ListaCisternas(
+                                    estado = uiState,
+                                    onSeleccionar = { punto ->
+                                        alcance.launch {
+                                            hoja.bottomSheetState.partialExpand()
+                                            listaDesplazable.animateScrollTo(0)
+                                            camara.animate(CameraUpdateFactory.newLatLngZoom(punto.ubicacion.aLatLng(), ZOOM_PUNTO))
+                                            marcadores[punto.id]?.showInfoWindow()
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        MapaDeCisternas(camara, uiState, marcadores, permisoConcedido, pantallaCompleta, conColores, asomo) { punto ->
                             if (pantallaCompleta) viewModel.onTocarDistrito(punto) else pantallaCompleta = true
                         }
                         val bajoLaBarraDeEstado = if (pantallaCompleta) Modifier.statusBarsPadding() else Modifier
@@ -111,8 +151,6 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
                                 conColores,
                                 Modifier.align(Alignment.TopEnd).then(bajoLaBarraDeEstado).padding(top = 112.dp, end = 12.dp)
                             ) { conColores = !conColores }
-                        }
-                        if (pantallaCompleta) {
                             Column(
                                 Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 72.dp, bottom = 20.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -130,17 +168,6 @@ fun MapaScreen(onVolver: () -> Unit, viewModel: MapaViewModel = koinViewModel())
                             }
                         }
                     }
-                    if (!pantallaCompleta) ListaCisternas(
-                        estado = uiState,
-                        onSeleccionar = { punto ->
-                            alcance.launch {
-                                desplazamiento.animateScrollTo(0)
-                                camara.animate(CameraUpdateFactory.newLatLngZoom(punto.ubicacion.aLatLng(), ZOOM_PUNTO))
-                                marcadores[punto.id]?.showInfoWindow()
-                            }
-                        },
-                        modifier = Modifier.heightIn(min = altoDisponible - altoDelMapa)
-                    )
                 }
             }
             uiState.reporte?.let { panel ->
@@ -166,12 +193,13 @@ private fun MapaDeCisternas(
     permisoConcedido: Boolean,
     pantallaCompleta: Boolean,
     conColores: Boolean,
+    asomo: Dp,
     onTocarMapa: (Coordenada) -> Unit
 ) {
     GoogleMap(
         modifier = Modifier.fillMaxSize(),
         cameraPositionState = camara,
-        contentPadding = if (pantallaCompleta) WindowInsets.statusBars.asPaddingValues() else PaddingValues(),
+        contentPadding = if (pantallaCompleta) WindowInsets.statusBars.asPaddingValues() else PaddingValues(bottom = asomo),
         onMapClick = { onTocarMapa(Coordenada(it.latitude, it.longitude)) },
         properties = MapProperties(isMyLocationEnabled = permisoConcedido),
         uiSettings = MapUiSettings(myLocationButtonEnabled = permisoConcedido, mapToolbarEnabled = false)

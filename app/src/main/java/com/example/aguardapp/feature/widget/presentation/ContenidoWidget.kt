@@ -53,7 +53,7 @@ fun ContenidoWidget(estado: EstadoTanque) {
         contentAlignment = Alignment.Center
     ) {
         Box(GlanceModifier.size(base * PROPORCION, base).padding(base * 0.1f)) {
-            Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.fillMaxSize().padding(start = base * 0.06f), verticalAlignment = Alignment.CenterVertically) {
                 Image(
                     ImageProvider(imagenTanque(context, estado.porcentaje, anchoTanque, altoTanque)),
                     contentDescription = null,

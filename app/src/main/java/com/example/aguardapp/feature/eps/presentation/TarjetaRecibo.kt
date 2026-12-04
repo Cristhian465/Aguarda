@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.eps.presentation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,12 +9,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.aguardapp.core.ui.theme.Coral
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.feature.deposito.presentation.componentes.BotonPrincipal
 import com.example.aguardapp.feature.deposito.presentation.componentes.BotonSecundario
 
@@ -52,7 +50,7 @@ internal fun FormularioRecibo(estado: ReciboUiState, viewModel: ReciboViewModel)
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )
-        estado.error?.let { Text(it, fontFamily = FuenteTexto, fontSize = 13.sp, color = Coral) }
+        estado.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Coral) }
         BotonPrincipal("Confirmar", viewModel::onConfirmar)
         BotonSecundario("Cancelar", viewModel::onCancelar)
     }

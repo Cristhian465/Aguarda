@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.deposito.presentation
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -32,18 +32,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.aguardapp.R
+import com.example.aguardapp.core.ui.componentes.Acceso
+import com.example.aguardapp.core.ui.componentes.FilaAcceso
+import com.example.aguardapp.core.ui.componentes.Tono
+import com.example.aguardapp.core.ui.componentes.sombraSuave
 import com.example.aguardapp.core.ui.theme.AguaSuave
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Blanco
 import com.example.aguardapp.core.ui.theme.Coral
 import com.example.aguardapp.core.ui.theme.Divisor
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.IconosClarosEnBarraDeEstado
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaSuave
@@ -87,17 +88,16 @@ fun DepositoScreen(
         TarjetaSensor(MARGEN)
         TarjetaFuga(MARGEN)
         BotonPrincipal("Registrar llenado completo", { onRegistrarLlenado(TipoLlenado.COMPLETO) }, MARGEN)
-        BotonSecundario("Registrar llenado parcial", { onRegistrarLlenado(TipoLlenado.PARCIAL) }, MARGEN, color = Tinta)
+        BotonSecundario("Registrar llenado parcial", { onRegistrarLlenado(TipoLlenado.PARCIAL) }, MARGEN, color = AguaMedia)
         if (vista != null && vista.deficitLitros > 0) {
-            BotonSecundario(if (vista.faltanConRecortes != null) "Ver mis recortes" else "¿Qué puedo recortar?", onQueRecortar, MARGEN)
+            FilaAcceso(
+                Acceso(if (vista.faltanConRecortes != null) "Ver mis recortes" else "¿Qué puedo recortar?", "Ideas para que te alcance el agua", R.drawable.ic_ahorro, Tono.OCRE, onQueRecortar),
+                MARGEN
+            )
         }
-        TextButton(onAvisos, Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Ver avisos", fontFamily = FuenteTexto, fontSize = 13.sp, color = AguaMedia, fontWeight = FontWeight.SemiBold)
-        }
+        FilaAcceso(Acceso("Ver avisos", "Lo que pasa con tu depósito", R.drawable.ic_campana, Tono.AZUL, onAvisos), MARGEN)
         if (vista != null) {
-            TextButton(onSinAgua, Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Me quedé sin agua antes de lo previsto", fontFamily = FuenteTexto, fontSize = 13.sp, color = AguaMedia, fontWeight = FontWeight.SemiBold)
-            }
+            FilaAcceso(Acceso("Me quedé sin agua", "Antes de lo previsto: ajusta tu estimación", R.drawable.ic_gota, Tono.CORAL, onSinAgua), MARGEN)
         }
     }
 }
@@ -107,9 +107,9 @@ private fun SinDatos(onEditarHogar: () -> Unit, onVolver: () -> Unit) {
     IconosClarosEnBarraDeEstado(claros = false)
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         VolverAlInicio(onVolver, tint = Tinta)
-        Text("Mi depósito", fontFamily = FuenteTexto, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Aún no tenemos datos de tu depósito. Registra tu primer llenado para ver cuánto te queda.", fontFamily = FuenteTexto, color = TintaSuave)
-        TextButton(onEditarHogar) { Text("Editar mi hogar", fontFamily = FuenteTexto, color = AguaMedia) }
+        Text("Mi depósito", style = MaterialTheme.typography.headlineMedium)
+        Text("Aún no tenemos datos de tu depósito. Registra tu primer llenado para ver cuánto te queda.", style = MaterialTheme.typography.bodyLarge, color = TintaSuave)
+        TextButton(onEditarHogar) { Text("Editar mi hogar", style = MaterialTheme.typography.labelLarge, color = AguaMedia) }
     }
 }
 
@@ -122,7 +122,7 @@ private fun Encabezado(vista: DepositoVista, onEditarHogar: () -> Unit, onVolver
         espacioInferior = 40.dp,
         accion = {
             Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(AguaSuave).clickable(role = Role.Button, onClick = onEditarHogar),
+                Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(AguaSuave).clickable(role = Role.Button, onClick = onEditarHogar),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(painterResource(R.drawable.ic_ajustes), contentDescription = "Editar mi hogar", modifier = Modifier.size(20.dp), tint = Blanco)
@@ -133,21 +133,21 @@ private fun Encabezado(vista: DepositoVista, onEditarHogar: () -> Unit, onVolver
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
             IndicadorNivelReservorio(vista.porcentaje / 100f)
             Column {
-                Text("${vista.porcentaje} %", fontFamily = FuenteTexto, fontSize = 60.sp, fontWeight = FontWeight.ExtraBold, color = Blanco)
-                Text("del tanque disponible", fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Blanco)
+                Text("${vista.porcentaje} %", style = MaterialTheme.typography.displayLarge, color = Blanco)
+                Text("del tanque disponible", style = MaterialTheme.typography.bodyMedium, color = Blanco)
                 Spacer(Modifier.height(10.dp))
-                Text("${formatearMiles(vista.nivelLitros)} L de ${formatearMiles(vista.capacidadLitros)} L", fontFamily = FuenteTexto, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Blanco)
+                Text("${formatearMiles(vista.nivelLitros)} L de ${formatearMiles(vista.capacidadLitros)} L", style = MaterialTheme.typography.bodyMedium, color = Blanco)
             }
         }
         Spacer(Modifier.height(28.dp))
-        Text(vista.textoLlenado, fontFamily = FuenteTexto, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Blanco)
+        Text(vista.textoLlenado, style = MaterialTheme.typography.bodySmall, color = Blanco)
     }
 }
 
 @Composable
 private fun Proyeccion(vista: DepositoVista, modifier: Modifier) {
     TarjetaBlanca(modifier) {
-        Text("Proyección de hoy", fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Tinta)
+        Text("Proyección de hoy", style = MaterialTheme.typography.titleMedium, color = Tinta)
         HorizontalDivider(Modifier.padding(vertical = 6.dp), color = Divisor)
         FilaDeDato("Nivel actual", "${formatearMiles(vista.nivelLitros)} L", Tinta)
         FilaDeDato("Te alcanza hasta", vista.textoAgotamiento, Tinta)
@@ -163,8 +163,8 @@ private fun Proyeccion(vista: DepositoVista, modifier: Modifier) {
 @Composable
 private fun FilaDeDato(etiqueta: String, valor: String, colorValor: Color) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(etiqueta, fontFamily = FuenteTexto, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
-        Text(valor, fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colorValor)
+        Text(etiqueta, style = MaterialTheme.typography.bodyMedium, color = TintaSuave)
+        Text(valor, style = MaterialTheme.typography.labelLarge, color = colorValor)
     }
 }
 
@@ -178,12 +178,12 @@ private fun Consumo(vista: DepositoVista, modifier: Modifier) {
 
 @Composable
 private fun RowScope.Cifra(cifra: String, unidad: String, descripcion: String) {
-    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Blanco).padding(14.dp)) {
+    Column(Modifier.weight(1f).sombraSuave(MaterialTheme.shapes.large).clip(MaterialTheme.shapes.large).background(Blanco).padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
-            Text(cifra, fontFamily = FuenteTexto, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AguaMedia)
-            Text(unidad, Modifier.padding(bottom = 4.dp), fontFamily = FuenteTexto, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TintaTenue)
+            Text(cifra, style = MaterialTheme.typography.headlineSmall, color = AguaMedia)
+            Text(unidad, Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = TintaTenue)
         }
-        Text(descripcion, fontFamily = FuenteTexto, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
+        Text(descripcion, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
     }
 }
 

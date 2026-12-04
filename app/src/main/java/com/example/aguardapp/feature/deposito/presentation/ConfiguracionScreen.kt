@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Divisor
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.IconosClarosEnBarraDeEstado
 import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.core.ui.theme.TintaTenue
@@ -78,7 +77,7 @@ fun ConfiguracionScreen(
                     FilaSiNo("Riego de jardín", uiState.riegaJardin, viewModel::onRiegoChange)
                     HorizontalDivider(Modifier.padding(vertical = 4.dp), color = Divisor)
                     FilaDeHabito("Consumo estimado") {
-                        Text("${uiState.consumoEstimadoLitrosPorHora} L/h", fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AguaMedia)
+                        Text("${uiState.consumoEstimadoLitrosPorHora} L/h", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = AguaMedia)
                     }
                 }
             }
@@ -95,11 +94,11 @@ fun ConfiguracionScreen(
 @Composable
 private fun TarjetaDeHora(digitos: String, error: String?, onCambiar: (String) -> Unit) {
     TarjetaBlanca {
-        Text("Hora en que suele llegar el agua", fontFamily = FuenteTexto, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = TintaSuave)
+        Text("Hora en que suele llegar el agua", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = TintaSuave)
         CampoDeHora(digitos, onCambiar, error, Modifier.padding(vertical = 4.dp))
         Text(
             "Con esta hora calculamos si el agua te alcanza hasta el próximo llenado.",
-            fontFamily = FuenteTexto, fontSize = 11.sp, lineHeight = 15.sp, color = TintaTenue
+            style = MaterialTheme.typography.labelSmall, lineHeight = 15.sp, color = TintaTenue
         )
     }
 }

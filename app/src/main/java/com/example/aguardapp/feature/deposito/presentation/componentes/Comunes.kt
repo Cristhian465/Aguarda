@@ -1,22 +1,26 @@
 package com.example.aguardapp.feature.deposito.presentation.componentes
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,39 +37,38 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.aguardapp.R
 import com.example.aguardapp.core.ui.theme.AguaClara
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.Blanco
 import com.example.aguardapp.core.ui.theme.Coral
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.IconosClarosEnBarraDeEstado
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaTenue
-
-private val FORMA_BOTON = RoundedCornerShape(16.dp)
-private val FORMA_TARJETA = RoundedCornerShape(18.dp)
 
 @Composable
 fun BarraSuperior(titulo: String, subtitulo: String, onVolver: (() -> Unit)?) {
     IconosClarosEnBarraDeEstado(claros = true)
     Row(
-        Modifier.fillMaxWidth().background(AguaMedia).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 22.dp),
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .background(AguaMedia)
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.CenterVertically
     ) {
         if (onVolver != null) {
             Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Blanco.copy(alpha = 0.14f)).clickable(role = Role.Button, onClick = onVolver),
+                Modifier.size(48.dp).clip(CircleShape).background(Blanco.copy(alpha = 0.14f)).clickable(role = Role.Button, onClick = onVolver),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(painterResource(R.drawable.ic_atras), contentDescription = "Volver", modifier = Modifier.size(20.dp), tint = Blanco)
+                Icon(painterResource(R.drawable.ic_atras), contentDescription = "Volver", modifier = Modifier.size(22.dp), tint = Blanco)
             }
         }
-        Column(Modifier.padding(top = 2.dp, start = if (onVolver == null) 4.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, fontFamily = FuenteTexto, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Blanco)
-            Text(subtitulo, fontFamily = FuenteTexto, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AguaClara)
+        Column(Modifier.padding(start = if (onVolver == null) 4.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleLarge, color = Blanco, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = AguaClara, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -81,13 +84,14 @@ fun BotonPrincipal(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
-            .clip(FORMA_BOTON)
+            .heightIn(min = 52.dp)
+            .clip(CircleShape)
             .background(if (habilitado) color else TintaTenue)
-            .clickable(enabled = habilitado, role = Role.Button, onClick = onClick),
+            .clickable(enabled = habilitado, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(texto, fontFamily = FuenteTexto, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Blanco)
+        Text(texto, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Blanco, textAlign = TextAlign.Center)
     }
 }
 
@@ -96,21 +100,24 @@ fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Mod
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
-            .clip(FORMA_BOTON)
-            .background(Blanco)
-            .border(1.5.dp, color, FORMA_BOTON)
-            .clickable(role = Role.Button, onClick = onClick),
+            .heightIn(min = 52.dp)
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.08f))
+            .border(1.5.dp, color.copy(alpha = 0.55f), CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(texto, fontFamily = FuenteTexto, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = color)
+        Text(texto, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = color, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 fun TarjetaBlanca(modifier: Modifier = Modifier, padding: Int = 18, contenido: @Composable () -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(FORMA_TARJETA).background(Blanco).padding(padding.dp),
+        modifier.fillMaxWidth()
+            .shadow(10.dp, MaterialTheme.shapes.large, ambientColor = AguaMedia.copy(alpha = 0.10f), spotColor = AguaMedia.copy(alpha = 0.14f))
+            .clip(MaterialTheme.shapes.large).background(Blanco).padding(padding.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) { contenido() }
 }
@@ -118,13 +125,13 @@ fun TarjetaBlanca(modifier: Modifier = Modifier, padding: Int = 18, contenido: @
 @Composable
 fun AvisoDeError(mensaje: String, onCerrar: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Blanco)
-            .border(1.5.dp, Coral, RoundedCornerShape(14.dp)).padding(start = 16.dp),
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Blanco)
+            .border(1.5.dp, Coral, MaterialTheme.shapes.medium).padding(start = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(mensaje, Modifier.weight(1f), fontFamily = FuenteTexto, fontSize = 13.sp, color = Tinta)
-        TextButton(onClick = onCerrar) { Text("Cerrar", fontFamily = FuenteTexto, color = AguaMedia) }
+        Text(mensaje, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Tinta)
+        TextButton(onClick = onCerrar) { Text("Cerrar", style = MaterialTheme.typography.labelLarge, color = AguaMedia) }
     }
 }
 
@@ -134,7 +141,7 @@ fun TextoDeError(mensaje: String?) {
     Text(
         mensaje,
         Modifier.padding(start = 4.dp, top = 2.dp),
-        fontFamily = FuenteTexto, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Coral
+        style = MaterialTheme.typography.bodySmall, color = Coral
     )
 }
 
@@ -145,13 +152,12 @@ fun CampoDeHora(digitos: String, onCambiar: (String) -> Unit, error: String?, mo
             value = digitos,
             onValueChange = { texto -> onCambiar(texto.filter { it.isDigit() }.take(4)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Hora (24 h)", fontFamily = FuenteTexto) },
+            label = { Text("Hora (24 h)") },
             singleLine = true,
             isError = error != null,
             visualTransformation = MascaraDeHora,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AguaMedia, focusedLabelColor = AguaMedia)
+            shape = MaterialTheme.shapes.medium
         )
         TextoDeError(error)
     }

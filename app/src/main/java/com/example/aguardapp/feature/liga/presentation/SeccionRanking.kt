@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.liga.presentation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,7 +40,6 @@ import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.core.ui.theme.AguaProfunda
 import com.example.aguardapp.core.ui.theme.Blanco
 import com.example.aguardapp.core.ui.theme.Coral
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.Tinta
 import com.example.aguardapp.core.ui.theme.TintaSuave
 import com.example.aguardapp.feature.deposito.presentation.componentes.BotonPrincipal
@@ -100,7 +100,7 @@ private fun TarjetaConsentimiento(estado: RankingLigaUiState, onElegir: (String)
                 ) {
                     RadioButton(selected = ubigeo == estado.ubigeoElegido, onClick = { onElegir(ubigeo) })
                     Box(Modifier.size(12.dp).clip(CircleShape).background(colorDelDistrito(ubigeo)))
-                    Text(nombre, Modifier.padding(start = 8.dp), fontFamily = FuenteTexto, fontSize = 14.sp, color = Tinta)
+                    Text(nombre, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = Tinta)
                 }
             }
         }
@@ -123,7 +123,7 @@ private fun ContenidoDelRanking(estado: RankingLigaUiState, onSalir: () -> Unit)
             "${estado.mes?.let { "Ranking de ${nombreDelMes(it)}. " }.orEmpty()}El puntaje de un distrito es la mediana " +
                 "de sus hogares en el mes. Cada distrito necesita al menos $HOGARES_MINIMOS hogares para competir."
         )
-        estado.error?.let { Text(it, fontFamily = FuenteTexto, fontSize = 13.sp, color = Coral) }
+        estado.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Coral) }
         BotonSecundario("Salir y borrar mis datos", onSalir, Modifier.padding(top = 4.dp))
     }
 }
@@ -135,10 +135,10 @@ private fun ResumenDeMiDistrito(estado: RankingLigaUiState) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AguaProfunda).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("Tu distrito", fontFamily = FuenteTexto, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AguaClara)
+        Text("Tu distrito", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = AguaClara)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(14.dp).clip(CircleShape).background(colorDelDistrito(fila.ubigeo)))
-            Text(fila.nombre, fontFamily = FuenteTexto, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Blanco)
+            Text(fila.nombre, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Blanco)
         }
         val puesto = fila.puesto
         val puntaje = fila.puntaje
@@ -148,7 +148,7 @@ private fun ResumenDeMiDistrito(estado: RankingLigaUiState) {
             } else {
                 textoHogaresQueFaltan(fila.hogaresQueFaltan) + " para competir"
             },
-            fontFamily = FuenteTexto, fontSize = 14.sp, color = AguaClara
+            style = MaterialTheme.typography.bodyMedium, color = AguaClara
         )
     }
 }
@@ -171,22 +171,22 @@ private fun FilaDeRanking(fila: FilaRanking, esMiDistrito: Boolean) {
         ) {
             InsigniaDePuesto(fila.puesto)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(fila.nombre, fontFamily = FuenteTexto, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
+                Text(fila.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = Tinta)
                 if (esMiDistrito) {
-                    Text("Tu distrito", fontFamily = FuenteTexto, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AguaMedia)
+                    Text("Tu distrito", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = AguaMedia)
                 }
-                Text(textoHogares(fila.hogares, fila.verificados), fontFamily = FuenteTexto, fontSize = 12.sp, color = TintaSuave)
+                Text(textoHogares(fila.hogares, fila.verificados), style = MaterialTheme.typography.bodySmall, color = TintaSuave)
                 BarraDeProgreso(if (puntaje != null) fraccionDelPuntaje(puntaje) else fraccionDeHogares(fila.hogares), color)
             }
             if (puntaje != null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${puntaje.roundToInt()}", fontFamily = FuenteTexto, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
-                    Text("puntos", fontFamily = FuenteTexto, fontSize = 11.sp, color = TintaSuave)
+                    Text("${puntaje.roundToInt()}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Tinta)
+                    Text("puntos", style = MaterialTheme.typography.labelSmall, color = TintaSuave)
                 }
             } else {
                 Text(
                     textoHogaresQueFaltan(fila.hogaresQueFaltan),
-                    fontFamily = FuenteTexto, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TintaSuave
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TintaSuave
                 )
             }
         }
@@ -196,7 +196,7 @@ private fun FilaDeRanking(fila: FilaRanking, esMiDistrito: Boolean) {
 @Composable
 private fun InsigniaDePuesto(puesto: Int?) {
     Box(Modifier.size(38.dp).clip(CircleShape).background(colorDeMedalla(puesto)), contentAlignment = Alignment.Center) {
-        Text(puesto?.toString() ?: "–", fontFamily = FuenteTexto, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
+        Text(puesto?.toString() ?: "–", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Tinta)
     }
 }
 

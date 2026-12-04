@@ -26,12 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.aguardapp.core.ui.theme.Agua
 import com.example.aguardapp.core.ui.theme.Coral
-import com.example.aguardapp.core.ui.theme.FuenteTexto
 import com.example.aguardapp.core.ui.theme.IconosClarosEnBarraDeEstado
 import com.example.aguardapp.core.ui.theme.Ocre
 import com.example.aguardapp.core.ui.theme.Tinta
@@ -74,8 +72,8 @@ fun AvisosScreen(
 @Composable
 private fun SinAvisos() {
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("No tienes avisos", fontFamily = FuenteTexto, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Tinta)
-        Text("Tu depósito alcanza hasta el próximo llenado.", fontFamily = FuenteTexto, fontSize = 13.sp, color = TintaSuave)
+        Text("No tienes avisos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Tinta)
+        Text("Tu depósito alcanza hasta el próximo llenado.", style = MaterialTheme.typography.bodySmall, color = TintaSuave)
     }
 }
 
@@ -85,8 +83,8 @@ private fun TarjetaDeAviso(aviso: AvisoVista, onClick: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.padding(top = 5.dp).size(10.dp).clip(CircleShape).background(colorDelTipo(aviso.tipo)))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(aviso.titulo, fontFamily = FuenteTexto, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Tinta)
-                Text(aviso.texto, fontFamily = FuenteTexto, fontSize = 12.5.sp, color = TintaSuave)
+                Text(aviso.titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Tinta)
+                Text(aviso.texto, style = MaterialTheme.typography.bodySmall, color = TintaSuave)
             }
         }
     }
