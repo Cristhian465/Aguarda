@@ -28,7 +28,7 @@ internal fun moduloFamilia(context: Context, base: AguardAppDatabase, usuarioId:
     }
     single<FamiliaRepository> {
         val reloj = get<Reloj>()
-        FamiliaRepositoryImpl(get(), base.familiaDao(), get(), usuarioId, { reloj.ahora().date })
+        FamiliaRepositoryImpl(get(), base.familiaDao(), get(), usuarioId, { reloj.ahora().date }, get(), get())
     }
     viewModel { FamiliaViewModel(get()) }
 }

@@ -43,7 +43,7 @@ internal fun InsigniasAhorro(diasConRetos: Int, litrosEstimados: Int) {
 }
 
 @Composable
-private fun Insignia(titulo: String, requisito: String, ganada: Boolean, progreso: Float, detalle: String) {
+internal fun Insignia(titulo: String, requisito: String, ganada: Boolean, progreso: Float, detalle: String) {
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp),
         colors = CardDefaults.cardColors(containerColor = Blanco), elevation = CardDefaults.cardElevation(1.dp)

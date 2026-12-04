@@ -10,20 +10,23 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import com.example.aguardapp.feature.sensor.domain.model.LecturaSensor
 
-private const val CANAL = "https://api.thingspeak.com/channels/3575152/"
+import com.example.aguardapp.feature.sensor.data.CanalSensor
 private const val CLAVE_LECTURA = "37NCWP3JEDUCB1MM"
-private const val URL_ULTIMA_LECTURA = "${CANAL}feeds/last.json?api_key=$CLAVE_LECTURA"
-private const val URL_HISTORIAL = "${CANAL}feeds.json?api_key=$CLAVE_LECTURA"
+internal val SENSOR_ORIGINAL = CanalSensor("3575152", CLAVE_LECTURA)
+private fun direccion(sensor: CanalSensor, recurso: String): String {
+    require(sensor.valido())
+    return "https://api.thingspeak.com/channels/${sensor.canal}/$recurso?api_key=${sensor.lectura}"
+}
 private const val TIEMPO_ESPERA_MS = 10_000
 
 class ThingSpeakApi {
-    suspend fun ultimaLectura(): LecturaSensor? {
-        val texto = leer(URL_ULTIMA_LECTURA)
+    suspend fun ultimaLectura(sensor: CanalSensor): LecturaSensor? {
+        val texto = leer(direccion(sensor,"feeds/last.json"))
         return runCatching { JSONObject(texto) }.getOrNull()?.aLectura()
     }
 
-    suspend fun historial(desde: String, hasta: String): List<LecturaSensor> {
-        val url = "$URL_HISTORIAL&start=${URLEncoder.encode(desde, "UTF-8")}&end=${URLEncoder.encode(hasta, "UTF-8")}"
+    suspend fun historial(sensor: CanalSensor, desde: String, hasta: String): List<LecturaSensor> {
+        val url = "${direccion(sensor,"feeds.json")}&start=${URLEncoder.encode(desde, "UTF-8")}&end=${URLEncoder.encode(hasta, "UTF-8")}"
         val entradas = JSONObject(leer(url)).optJSONArray("feeds") ?: return emptyList()
         return (0 until entradas.length()).mapNotNull { entradas.optJSONObject(it)?.aLectura() }
     }

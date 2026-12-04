@@ -77,7 +77,7 @@ flowchart TD
 | 💧 **Registrar llenados** | Un toque cuando llega el agua (completo o a la mitad) |
 | 📉 **Aprender el consumo** | Ajusta la proyección cuando el agua se acaba antes de lo previsto |
 | ✂️ **Qué recortar** | Sugerencias de ahorro cuando el agua no alcanza hasta el próximo llenado |
-| 🏅 **Ahorro** | Marca los retos de hoy y consulta tu racha, calendario e insignias. El progreso se guarda en el teléfono. |
+| 🏅 **Ahorro** | Guardián del Agua. Misiones de consumo y reserva, una represa por hogar, historial offline y demostración. |
 | 🗺️ **Mapa de cisternas** | Puntos de reparto de agua en Tacna sobre Google Maps, con su horario y estado, la lista de los más cercanos a tu ubicación el aviso "Antes de que se acabe", que te dice a qué cisterna ir antes de quedarte sin agua, y los límites reales de los distritos |
 | 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico, simulado en Wokwi) desde ThingSpeak y lo aplica como nivel actual |
 | 🔔 **Avisos** | Alerta dentro de la app si el agua no alcanza, si queda menos del 20 % o si falta registrar un llenado |
@@ -161,7 +161,7 @@ AguardApp/
 │               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar
 │               ├── 📁 mapa/               Mapa de puntos de cisterna, distritos y reportes de vecinos (Google Maps)
 │               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (HTTP directo a ThingSpeak)
-│               ├── 📁 ahorro/             Retos, racha, calendario e insignias (SharedPreferences)
+│               ├── 📁 ahorro/             Guardián del Agua, misiones, represa animada y persistencia Room
 │               ├── 📁 eps/                Consulta del portal, sesión cifrada y OCR del PDF
 │               └── 📁 widget/             Widget 2x1 de pantalla de inicio con el nivel del tanque (Glance)
 │
@@ -221,7 +221,7 @@ C4Container
         Container(domain, "Domain Layer", "Kotlin puro", "Models, UseCases y Repositories (interfaces)")
         Container(data, "Data Layer", "Room", "Implementación de repositorios, DAOs y Entities")
         ContainerDb(roomdb, "Room Database", "SQLite", "Fuente de verdad local: perfil del hogar, llenados, novedades y plan de recortes (versión 3)")
-        ContainerDb(ahorro, "Progreso de ahorro", "SharedPreferences", "Retos cumplidos por fecha")
+        ContainerDb(ahorro, "Guardián del Agua", "Room", "Misiones y aportes por hogar y periodo")
     }
 
 
@@ -229,7 +229,7 @@ C4Container
     Rel(ui, domain, "Usa UseCases")
     Rel(data, domain, "Implementa interfaces")
     Rel(data, roomdb, "Lee/Escribe")
-    Rel(ui, ahorro, "Consulta y guarda a través de AhorroLocal")
+    Rel(ui, ahorro, "Consulta misiones y registra aportes con GuardianRepository")
     Rel(ui, cortesApi, "Consulta avisos de la provincia de Tacna", "Retrofit, JSON")
 ```
 
@@ -491,3 +491,29 @@ Proyecto académico desarrollado en la **Universidad Privada de Tacna** — 2026
 **Validación del ajuste HTTP (18/11/2026):** `:app:testDebugUnitTest` y `:app:assembleDebug` completaron correctamente: 78 pruebas, incluidas 19 de EPS, sin fallos. Se comprobó que la política Android bloquea HTTP por defecto y lo permite solo para el host exacto de la oficina virtual. La consulta autenticada del recibo real continúa pendiente.
 
 **Validación final del conector EPS (18/11/2026):** 89 pruebas unitarias aprobadas (30 de EPS), APK Debug compilado y actualización completa verificada en el Samsung con una cuenta y un recibo reales, incluyendo el guardado desde EpsViewModel. La verificación cubre ese formato de recibo; no garantiza disponibilidad del portal ni otros diseños. Se retiraron la actividad temporal y los puntos de diagnóstico. No se incorporaron datos personales, cookies, contraseñas ni documentos reales al repositorio.
+
+### 2026-11-24
+
+- [Agregado] Guardián del Agua en Inicio → Ahorro. Los hábitos personales y las acciones compartidas alimentan una represa por hogar. Mi familia conserva su vinculación por código o QR y comparte el canal de lectura de ThingSpeak.
+- [Cambiado] Room v5 importa los retos históricos de las preferencias antiguas. La Liga sigue usando días con hábitos y su propio puntaje.
+
+## Usar Guardián del Agua
+
+1. Abre **Inicio → Ahorro**. Selecciona Consumo o Reserva, abre una misión y revisa su evidencia. La pantalla muestra el dato disponible cuando se trata de una consulta. Puedes corregir tu propio registro en su periodo.
+2. Para jugar en familia, abre **Mi familia**. Quien crea la familia aporta su represa inicial. Quien acepta una invitación empieza a contribuir a la represa compartida desde la vinculación. En **Ahorro → Mi familia** puedes sincronizar los aportes o configurar el canal ThingSpeak mediante su número y clave de lectura. Los canales públicos permiten dejar la clave vacía.
+3. Abre **Calendario e insignias** para consultar un día. **Semana y mes** incluye objetivos de constancia y el desafío familiar de diez misiones.
+4. Para el concurso, toca **Probar demostración**. Revisa el déficit del hogar ficticio, completa *Grifo responsable* y consulta *Protege tu reserva*. El paso de 500 a 550 XP desbloquea el sendero de nivel 5. Puedes reiniciar la escena o volver a tus propios datos.
+
+### Progresión, persistencia y sincronización
+
+El catálogo y la periodicidad están en `feature/ahorro/domain/Guardian.kt`. Alcanzar el nivel N requiere `100 × (N − 1) + 25 × (N − 1) × (N − 2) / 2` XP acumulados. Los niveles 1, 5, 10 y 20 desbloquean Explorador, Protector, Guardián Hídrico y Maestro, respectivamente. La ilustración original de Tacna y la mascota se dibujan por capas con Compose Canvas.
+
+Room guarda aportes por hogar, misión, periodo y participante. Las misiones del hogar sustituyen al participante por una clave común. Una corrección revisa la misma instancia. Las acciones pendientes se reenvían al abrir o actualizar Guardián, durante la sincronización familiar y mientras Guardián está activo. La demo usa un estado en memoria. El perfil, el sensor y EPS aportan contexto mediante sus repositorios existentes.
+
+En un despliegue nuevo de Supabase, aplica en orden `supabase/modo_familia.sql`, `supabase/guardian_agua.sql`, `supabase/guardian_sensor.sql` y `supabase/guardian_etapas.sql`. Los permisos de acceso a las funciones reutilizan la identidad del modo familia. Los integrantes comparten el canal IoT y su clave de lectura. Los detalles del recibo permanecen en el dispositivo.
+
+### Reproducir las pruebas
+
+- Android y APK de depuración: `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
+- Migración y demo en un emulador temporal vacío: `python3 scripts/probar_guardian.py --serial emulator-5554`. El script instala el APK, prepara una base v4 con datos ficticios, consulta la represa, completa dos misiones y comprueba el historial tras reiniciar.
+- Integración de familia: `supabase/tests/guardian_agua.sql` crea dos miembros ficticios dentro de una transacción que termina en rollback. Comprueba el reenvío, la corrección, el sensor compartido y la rotación del secreto.

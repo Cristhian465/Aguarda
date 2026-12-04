@@ -50,7 +50,7 @@ flowchart TB
 
 ## 1.2. Alcance
 
-El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`). Depósito usa Room y Ahorro guarda sus retos por fecha con SharedPreferences. Google Maps permite mostrar los puntos de cisterna y ThingSpeak entrega las mediciones del sensor del tanque. El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
+El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`). Depósito y Guardián persisten en Room. Guardián importa las preferencias históricas. Google Maps permite mostrar los puntos de cisterna y ThingSpeak entrega las mediciones del sensor del tanque. El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
 
 ## 1.3. Definiciones, siglas y abreviaturas
 
@@ -114,7 +114,7 @@ El documento se organiza en cuatro secciones: introducción; objetivos y restric
 - El dominio (`domain/`) no puede depender de Android, Room ni Koin: es Kotlin puro.
 - Solo se usan tecnologías gratuitas; no hay backend propio. Los únicos servicios externos son Google Maps y ThingSpeak, usados dentro de su cuota gratuita y solo para leer datos.
 - Las claves de los servicios externos están en el código: la de Google Maps en `AndroidManifest.xml`, el canal y la clave de lectura de ThingSpeak en `ThingSpeakApi.kt`, y la URL y la clave anon de Supabase en `SupabaseApi.kt`. No se usa `BuildConfig` ni archivos de propiedades.
-- El esquema de Room se exporta en `app/schemas/`. El historial de Ahorro se guarda en las preferencias privadas del teléfono.
+- El esquema de Room se exporta en `app/schemas/`. Room v5 conserva los aportes por hogar, las revisiones pendientes y los desbloqueos.
 - Las pantallas no contienen lógica de negocio: solo pintan el `UiState` y llaman funciones del ViewModel.
 
 ---
@@ -172,7 +172,7 @@ flowchart TB
       UTIL[util: Reloj, UUID]
     end
     BIEN[feature/bienvenida: presentation]
-    AHORRO[feature/ahorro: Compose, ViewModel y SharedPreferences]
+    AHORRO[feature/ahorro: Guardián, Compose, ViewModel y Room]
     subgraph DEP[feature/deposito]
       PRES[presentation]
       DOM[domain]
@@ -197,6 +197,8 @@ flowchart TB
     MAIN --> DI
     NAV --> BIEN
     NAV --> AHORRO
+    AHORRO --> GS[RPC familiar de aportes y canal IoT]
+    AHORRO --> GD[Room: guardian_aporte y guardian_memoria]
     NAV --> PRES
     NAV --> DOM
     NAV --> MPRES

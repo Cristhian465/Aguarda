@@ -116,7 +116,7 @@ fun AppNavHost(rutaInicial: String, hayConfiguracion: Boolean) {
 
         composable(Rutas.AHORRO) {
             ConBarraDelSistema {
-                AhorroScreen(onVolver = { navController.popBackStack() })
+                AhorroScreen(onVolver = { navController.popBackStack() }, abrir = { navController.navigate(it) })
             }
         }
 

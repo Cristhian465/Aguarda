@@ -72,6 +72,7 @@ private suspend fun obtenerOCrearUsuario(base: AguardAppDatabase): String {
 
 private fun moduloApp(context: Context, base: AguardAppDatabase, usuarioId: String) = module {
     single<Reloj> { RelojDelSistema() }
+    single { com.example.aguardapp.feature.ahorro.data.GuardianRepository(base, get(), get(), get()) }
     single { AhorroLocal(context.getSharedPreferences("ahorro", Context.MODE_PRIVATE)) }
     single { base.usuarioDao() }
     single<DepositoRepository> {
@@ -84,7 +85,8 @@ private fun moduloApp(context: Context, base: AguardAppDatabase, usuarioId: Stri
 }
 
 private fun moduloRed(context: Context) = module {
-    single<SensorRepository> { SensorRepositoryImpl(ThingSpeakApi(), SensorDatabase.crear(context).lecturaDao()) }
+    single { com.example.aguardapp.feature.sensor.data.CanalHogar(context.getSharedPreferences("canales_iot",Context.MODE_PRIVATE),get(),get()) }
+    single<SensorRepository> { SensorRepositoryImpl(ThingSpeakApi(), get(), SensorDatabase.crear(context).lecturaDao()) }
     single { PreferenciasFuga(context.getSharedPreferences("fugas", Context.MODE_PRIVATE)) }
     single<AnaApi> {
         Retrofit.Builder()
@@ -98,7 +100,7 @@ private fun moduloRed(context: Context) = module {
 }
 
 private val moduloViewModels = module {
-    viewModel { AhorroViewModel(get(), get()) }
+    viewModel { AhorroViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { InicioViewModel(get(), get()) }
     viewModel { BienvenidaViewModel(get()) }
     viewModel { ConfiguracionViewModel(get()) }
