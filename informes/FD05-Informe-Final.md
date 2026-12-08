@@ -3,7 +3,7 @@
 > **Universidad Privada de Tacna** · Facultad de Ingeniería · Escuela Profesional de Ingeniería de Sistemas
 > **Curso:** Soluciones Móviles I · **Docente:** Mag. Alberto Johnatan Flor Rodríguez
 > **Proyecto:** AguardApp
-> **Versión:** 2.3 · Tacna – Perú, 2026
+> **Versión:** 3.0 · Tacna – Perú, 2026
 
 **Integrantes**
 
@@ -18,11 +18,9 @@
 
 | Versión | Hecha por | Revisada por | Aprobada por | Fecha | Motivo |
 |---|---|---|---|---|---|
-| 1.0 | DJ - JL - CM - IS | AFR | AFR | 30/09/2026 | Versión Original |
-| 2.0 | DJ - JL - CM - IS | — | — | 02/10/2026 | Actualización al sistema AguardApp: aplicación Android nativa, módulo Depósito y base de datos local |
-| 2.1 | DJ - JL - CM - IS | — | — | 02/10/2026 | Se agrega la pantalla Avisos a las funcionalidades implementadas |
-| 2.2 | DJ - JL - CM - IS | — | — | 14/10/2026 | Se alinea con el código: plan de recortes, base de datos versión 3, Koin y privacidad (respaldo desactivado y consentimiento explícito) |
-| 2.3 | DJ - JL - CM - IS | — | — | 11/11/2026 | Se agregan el mapa de cisternas y el sensor IoT del tanque (ESP32 + ThingSpeak) a las funcionalidades implementadas, las tecnologías, la arquitectura y el cronograma |
+| 1.0 | DJ - JL - CM - IS | AFR | AFR | 30/09/2026 | Versión 1 |
+| 2.0 | DJ - JL - CM - IS | - | - | 11/11/2026 | Versión 2 |
+| 3.0 | DJ - JL - CM - IS | - | - | 08/12/2026 | Versión 3 |
 
 ## Índice
 
@@ -44,7 +42,9 @@
 
 El presente documento constituye el Informe Final del proyecto AguardApp, desarrollado por el equipo de desarrollo AguardApp.
 
-El proyecto nació como **AguaTacna**, una aplicación Kotlin Multiplatform (Android e iOS) con varios módulos: reserva, sector y mapas, recibos, retos, asistente hídrico y sincronización con la nube. Durante el desarrollo, el equipo decidió concentrar el esfuerzo en el problema central —saber cuánta agua le queda al hogar y hasta cuándo le alcanza— y migró la solución a **AguardApp**, una aplicación **Android nativa** centrada en el módulo **Depósito**, que trabaja por completo con una base de datos local. Sobre esa base se incorporaron después dos funciones de apoyo: el **mapa de cisternas** y la lectura del nivel del tanque desde un **sensor IoT**.
+El proyecto nació como **AguaTacna**, una aplicación Kotlin Multiplatform (Android e iOS) con varios módulos: reserva, sector y mapas, recibos, retos, asistente hídrico y sincronización con la nube. Durante el desarrollo, el equipo decidió concentrar el esfuerzo en el problema central —saber cuánta agua le queda al hogar y hasta cuándo le alcanza— y migró la solución a **AguardApp**, una aplicación **Android nativa** centrada en el módulo **Depósito**, que trabaja por completo con una base de datos local.
+
+Con el depósito estable, la aplicación se amplió con módulos que retoman, de forma más simple, varios objetivos del planteamiento original: el **mapa de cisternas** con los reportes de los vecinos, la lectura del nivel del tanque desde un **sensor IoT**, la **Liga del Agua** (competencia de ahorro entre distritos), la consulta de los **recibos de EPS Tacna**, los **avisos de cortes** de la provincia, las **notificaciones** fuera de la aplicación, un **widget** del tanque, el modo **Mi familia**, el **Guardián del Agua** y el estado de las **represas** de Tacna. Todos ellos son opcionales: la gestión del depósito sigue funcionando sin conexión y sin cuenta de usuario.
 
 Este informe consolida el trabajo realizado e integra los documentos elaborados en cada etapa: el Informe de Factibilidad (FD01), el Documento de Visión (FD02), la Especificación de Requerimientos de Software (FD03) y el Documento de Arquitectura de Software (FD04), que se adjuntan como anexos.
 
@@ -52,11 +52,11 @@ Este informe consolida el trabajo realizado e integra los documentos elaborados 
 
 ### 2.1. Problema
 
-La ciudad de Tacna, ubicada en una de las regiones más áridas del Perú, se abastece de agua potable bajo un esquema de racionamiento, con servicio solo durante algunas horas al día. Los hogares guardan agua en tanques, cisternas o bidones, pero no saben cuánta les queda ni hasta qué hora les alcanzará. Esto ocasiona desabastecimiento imprevisto, compra de agua de emergencia a sobreprecio y un consumo que no se ajusta a tiempo.
+La ciudad de Tacna, ubicada en una de las regiones más áridas del Perú, se abastece de agua potable bajo un esquema de racionamiento, con servicio solo durante algunas horas al día. Los hogares guardan agua en tanques, cisternas o bidones, pero no saben cuánta les queda ni hasta qué hora les alcanzará. Además, la información sobre cortes, cisternas y consumo está dispersa entre comunicados, redes sociales y el recibo mensual. Esto ocasiona desabastecimiento imprevisto, compra de agua de emergencia a sobreprecio y un consumo que no se ajusta a tiempo.
 
 ### 2.2. Justificación
 
-El desarrollo de AguardApp se justifica por la necesidad de que cada hogar conozca el estado de su depósito y anticipe cuándo se quedará sin agua. Desde la perspectiva social, reduce la incertidumbre y el estrés de las familias. Desde la perspectiva económica, disminuye los gastos por compra de agua de emergencia. Desde la perspectiva ambiental, promueve el ahorro con recomendaciones concretas cuando el agua no alcanza. Y desde la perspectiva técnica, demuestra que una aplicación simple, gratuita y sin conexión, construida con buenas prácticas (MVVM + DDD), resuelve el problema principal sin depender de servicios externos.
+El desarrollo de AguardApp se justifica por la necesidad de que cada hogar conozca el estado de su depósito y anticipe cuándo se quedará sin agua. Desde la perspectiva social, reduce la incertidumbre y el estrés de las familias, y reúne en un solo lugar los avisos de cortes, los puntos de cisterna y los reportes de los vecinos. Desde la perspectiva económica, disminuye los gastos por compra de agua de emergencia y ayuda a controlar el consumo facturado. Desde la perspectiva ambiental, promueve el ahorro con recomendaciones concretas, metas de consumo y una competencia sana entre distritos. Y desde la perspectiva técnica, demuestra que una aplicación gratuita, que funciona sin conexión y está construida con buenas prácticas (MVVM + DDD), puede integrar servicios en la nube y un sensor IoT sin depender de un servidor propio.
 
 ### 2.3. Alcance
 
@@ -64,22 +64,23 @@ El desarrollo de AguardApp se justifica por la necesidad de que cada hogar conoz
 
 - Bienvenida con consentimiento para guardar los datos en el teléfono.
 - Configuración del hogar: tipo y capacidad del depósito, habitantes, hábitos y hora habitual de llegada del agua.
-- Registro de llenados completos o parciales.
-- Cálculo del nivel actual, de la hora de agotamiento y del déficit de litros hasta el próximo llenado.
-- Recomendaciones de recorte de consumo según los hábitos del hogar, con un plan que se guarda hasta el próximo llenado.
-- Declaración de "me quedé sin agua", con la que la aplicación aprende el consumo real.
-- Avisos dentro de la aplicación cuando el agua no alcanza hasta el próximo llenado, cuando el nivel baja del 20 % o cuando aún no se registró ningún llenado.
-- Mapa de los puntos de reparto de agua en cisterna de Tacna, con su horario y estado.
-- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico) que envía sus mediciones directo al teléfono por Bluetooth clásico, con calibración de vacío, 1 L y 2 L desde la app.
-- Guardián del Agua con represa evolutiva, mascota, misiones adaptativas, progreso familiar y modo concurso.
-- Gestión del depósito 100 % sin conexión con una base de datos local (Room / SQLite); mapa, sensor, ranking opcional y consulta EPS usan internet.
+- Registro de llenados completos o parciales; cálculo del nivel actual, de la hora de agotamiento y del déficit de litros hasta el próximo llenado.
+- Recomendaciones de recorte de consumo según los hábitos del hogar, con un plan que se guarda hasta el próximo llenado, y declaración de "me quedé sin agua", con la que la aplicación aprende el consumo real.
+- Avisos del depósito dentro de la aplicación y notificaciones fuera de ella (volvió el agua, tanque al 20 %, nuevo aviso de agua y racha de ahorro), con una bandeja que conserva su historial.
+- Widget de la pantalla de inicio con el nivel del tanque.
+- Mapa de los puntos de reparto de agua en cisterna de Tacna (horario y estado leídos de la nube), cisternas cercanas, aviso "Antes de que se acabe", límites de los distritos y reportes anónimos de los vecinos.
+- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico) directamente por Bluetooth clásico, con calibración desde la app, y detección de posibles fugas durante la madrugada.
+- Liga del Agua: medición del consumo del hogar, puntaje semanal, tendencia por regresión lineal y ranking mensual y duelos entre distritos, con consentimiento.
+- Recibos EPS: consulta del recibo desde la oficina virtual de EPS Tacna, historial de consumo, meta mensual, visor del PDF y lectura del recibo por foto.
+- Avisos EPS: comunicados de cortes y trabajos de la provincia de Tacna, con filtros por sector, tipo y periodo.
+- Guardián del Agua: misiones de ahorro, niveles, racha y calendario; Mi familia: tanque compartido entre los teléfonos del hogar; y represas de Tacna con datos de la Autoridad Nacional del Agua (ANA).
 
 **Fuera del alcance del proyecto se considera:**
 
-- La consulta del sector y de los cronogramas oficiales.
-- Los reportes ciudadanos, la clasificación por sector y el asistente hídrico.
-- La sincronización en la nube, el inicio de sesión con Google y las notificaciones push (los avisos solo se muestran dentro de la aplicación).
-- La versión para iOS y los sistemas EPS distintos del conector de recibos descrito en la actualización del 18/11/2026.
+- La consulta del sector y de los cronogramas oficiales por sector: el próximo llenado se calcula con la hora habitual que declara el hogar.
+- El inicio de sesión con cuentas (Google u otras): el hogar se identifica con un código anónimo creado en el teléfono.
+- Las notificaciones enviadas desde un servidor (push): las notificaciones se generan en el propio teléfono.
+- La versión para iOS, el asistente hídrico con inteligencia artificial y la integración con los sistemas internos de EPS Tacna (solo se usa la oficina virtual pública con la cuenta del propio usuario).
 
 El proyecto se ejecuta entre agosto y diciembre de 2026, con una inversión estimada de S/ 17,720.00 cubierta con recursos propios del equipo.
 
@@ -87,117 +88,151 @@ El proyecto se ejecuta entre agosto y diciembre de 2026, con una inversión esti
 
 ### 3.1. Objetivo general
 
-Desarrollar una aplicación móvil que permita a los hogares de Tacna conocer y planificar el uso del agua de su depósito durante el racionamiento, anticipando cuándo se quedarán sin agua.
+Desarrollar una aplicación móvil que permita a los hogares de Tacna conocer y planificar el uso del agua de su depósito durante el racionamiento, anticipando cuándo se quedarán sin agua y reuniendo la información que necesitan para actuar a tiempo.
 
 ### 3.2. Objetivos específicos
 
 - **Gestionar el depósito del hogar:** calcular el nivel actual y proyectar hasta cuándo alcanza el agua.
-- **Anticipar la falta de agua:** calcular el déficit de litros hasta el próximo llenado, avisar al usuario y recomendar recortes de consumo.
-- **Aprender el consumo real:** ajustar la estimación con el historial de llenados y las declaraciones de "me quedé sin agua".
-- **Medir el nivel real del tanque:** tomar el nivel desde un sensor IoT cuando esté disponible, en lugar de solo estimarlo.
-- **Orientar al hogar cuando falta agua:** mostrar en un mapa dónde y en qué horario reparten agua las cisternas.
-- **Operar sin conexión y con privacidad:** gestionar el depósito sin internet y sin sacar datos del hogar del teléfono.
+- **Anticipar la falta de agua:** calcular el déficit de litros hasta el próximo llenado, avisar al usuario dentro y fuera de la aplicación y recomendar recortes de consumo.
+- **Aprender el consumo real:** ajustar la estimación con el historial de llenados, las declaraciones de "me quedé sin agua" y el nivel medido por el sensor IoT.
+- **Orientar al hogar cuando falta agua:** mostrar en un mapa dónde y en qué horario reparten agua las cisternas, los avisos de cortes de EPS Tacna y lo que reportan los vecinos.
+- **Promover el ahorro:** motivar al hogar con la Liga del Agua, el Guardián del Agua y una meta de consumo basada en sus recibos.
+- **Operar sin conexión y con privacidad:** gestionar el depósito sin internet y enviar a la nube solo datos anónimos y con consentimiento.
 
 ## 4. Marco Teórico
 
 ### Racionamiento del agua y gestión del recurso hídrico
 
-El racionamiento del agua es una medida de distribución del servicio por horarios ante la escasez del recurso. En ciudades como Tacna, de clima desértico, el acceso al agua potable es intermitente, lo que exige a los hogares almacenar agua y planificar su consumo hasta el siguiente abastecimiento.
+El racionamiento del agua es una medida de distribución del servicio por horarios ante la escasez del recurso. En ciudades como Tacna, de clima desértico, el acceso al agua potable es intermitente, lo que exige a los hogares almacenar agua y planificar su consumo hasta el siguiente abastecimiento. El nivel de las represas que abastecen a la ciudad determina la severidad del racionamiento.
 
 ### Desarrollo móvil nativo (Kotlin y Jetpack Compose)
 
-Kotlin es el lenguaje recomendado para Android, y Jetpack Compose es su kit de interfaz declarativa: la pantalla se describe en función de su estado y se vuelve a dibujar sola cuando el estado cambia. Esto simplifica el código de la interfaz y reduce errores.
+Kotlin es el lenguaje recomendado para Android, y Jetpack Compose es su kit de interfaz declarativa: la pantalla se describe en función de su estado y se vuelve a dibujar sola cuando el estado cambia. Material 3 aporta un sistema de diseño con roles de color, tipografía y formas que la aplicación adapta a su propia paleta.
 
 ### Arquitectura MVVM + DDD y diseño offline-first
 
-El patrón MVVM separa la pantalla (View) de su lógica de presentación (ViewModel), que expone un estado observable (`StateFlow<UiState>`). El diseño guiado por el dominio (DDD) organiza el código alrededor de los conceptos del problema —depósito, llenado, consumo, déficit— en una capa de dominio independiente de Android. El diseño offline-first establece la base de datos local (Room) como única fuente de verdad, de modo que la aplicación funciona aun sin conexión.
+El patrón MVVM separa la pantalla (View) de su lógica de presentación (ViewModel), que expone un estado observable (`StateFlow<UiState>`). El diseño guiado por el dominio (DDD) organiza el código alrededor de los conceptos del problema —depósito, llenado, consumo, déficit, cisterna, recibo— en una capa de dominio independiente de Android. El diseño offline-first establece la base de datos local (Room) como única fuente de verdad, de modo que la aplicación funciona aun sin conexión y los servicios en la nube solo complementan.
 
 ### Estimación del consumo con datos del propio hogar
 
-AguardApp estima el consumo con el historial real del hogar (los intervalos entre llenados y los momentos en que se quedó sin agua) y usa la mediana, un estadístico robusto frente a datos erróneos. Si aún no hay historial suficiente, estima a partir de los hábitos declarados.
+AguardApp estima el consumo con el historial real del hogar (los intervalos entre llenados y los momentos en que se quedó sin agua) y usa la mediana, un estadístico robusto frente a datos erróneos. Si aún no hay historial suficiente, estima a partir de los hábitos declarados. Para mostrar la tendencia semanal del consumo en la Liga del Agua se usa una regresión lineal simple por mínimos cuadrados (`litros = a + b·semana`) y el coeficiente de determinación R² para indicar qué tan clara es esa tendencia.
 
 ### Internet de las cosas (IoT) y medición del nivel del tanque
 
-El internet de las cosas conecta dispositivos físicos a internet para que envíen datos sin intervención humana. Un sensor ultrasónico instalado en la tapa del tanque mide el tiempo que tarda un pulso de sonido en ir y volver desde la superficie del agua; con esa distancia y la altura del tanque se calcula el porcentaje de llenado. Un microcontrolador ESP32 envía esa medición al teléfono por Bluetooth clásico (puerto serie), sin pasar por internet.
+El internet de las cosas conecta dispositivos físicos para que envíen datos sin intervención humana. Un sensor ultrasónico instalado en la tapa del tanque mide el tiempo que tarda un pulso de sonido en ir y volver desde la superficie del agua; con esa distancia y la altura del tanque se calcula el porcentaje de llenado. Un microcontrolador ESP32 envía esa medición directamente al teléfono por Bluetooth clásico (puerto serie), sin pasar por internet.
+
+### Servicios en la nube y gamificación
+
+Supabase ofrece una base de datos PostgreSQL con seguridad por fila y funciones remotas (RPC) que la aplicación invoca por HTTPS; se usa para la Liga del Agua, los reportes de vecinos, los puntos de cisterna y Mi familia, sin cuentas de usuario y con un código anónimo por hogar. La gamificación aplica elementos de juego (puntos, niveles, rachas, ranking) a una actividad cotidiana para sostener un hábito; en AguardApp se usa para motivar el ahorro de agua.
 
 ### Privacidad por diseño
 
-La Ley N.° 29733 exige proteger los datos personales. AguardApp guarda el depósito en el teléfono. Las funciones de mapa, sensor, ranking opcional y EPS requieren internet. El ranking requiere consentimiento; la consulta EPS envía las credenciales solo al portal HTTP (sin cifrado en tránsito), conserva la sesión cifrada y procesa el documento localmente. La ubicación para el mapa es opcional.
+La Ley N.° 29733 exige proteger los datos personales. AguardApp guarda el depósito en el teléfono y desactiva el respaldo automático de Android. Lo que se envía a la nube es anónimo: el resumen semanal de la Liga (con consentimiento explícito), los reportes de vecinos (sin ubicación) y los datos de Mi familia (solo entre los teléfonos invitados). La ubicación es opcional y se usa solo en el teléfono. La consulta de recibos envía las credenciales únicamente a la oficina virtual de EPS Tacna, no guarda la contraseña y cifra la sesión con Android Keystore.
 
 ## 5. Desarrollo de la Solución
 
 ### 5.1. Análisis de Factibilidad (técnico, económica, operativa, social, legal, ambiental)
 
+**Tabla 1.** Resultado del análisis de factibilidad
+
 | Dimensión | Resultado | Sustento |
 |---|---|---|
-| Técnica | **Factible** | El equipo domina las tecnologías seleccionadas (todas gratuitas y de código abierto). La aplicación compila y funciona como un único APK, sin depender de un servidor propio. |
-| Económica | **Viable** | La inversión estimada es de S/ 17,720.00, con un VAN de S/ 3,176.00, una TIR del 22.2 % y una relación beneficio/costo de 1.14, según el Informe de Factibilidad (FD01). Los servicios externos (Google Maps y ThingSpeak) se usan dentro de su cuota gratuita, por lo que no hay costos de operación adicionales. |
+| Técnica | **Factible** | El equipo domina las tecnologías seleccionadas, todas gratuitas. La aplicación se compila y se publica como un único APK mediante un flujo automático en GitHub Actions; los servicios en la nube (Supabase y Google Maps) se usan sin servidor propio. |
+| Económica | **Viable** | La inversión estimada es de S/ 17,720.00, con un VAN de S/ 3,176.00, una TIR del 22.2 % y una relación beneficio/costo de 1.14, según el Informe de Factibilidad (FD01). Los servicios externos se usan dentro de su plan gratuito, por lo que no hay costos de operación adicionales. |
 | Operativa | **Factible** | La aplicación es simple, funciona sin conexión y no requiere personal adicional; los hogares la usan con un teléfono de gama básica (Android 7.0 o superior). |
-| Social | **Positiva** | Ayuda a las familias a anticipar la falta de agua y a consumir de forma responsable, contribuyendo a los ODS 6, 11 y 12. |
-| Legal | **Factible** | Cumple la Ley N.° 29733: ningún dato del hogar sale del teléfono y solo se piden los permisos de internet y de ubicación (opcional). Utiliza software libre conforme a sus licencias y servicios externos según sus condiciones de uso. |
+| Social | **Positiva** | Ayuda a las familias a anticipar la falta de agua, a informarse de los cortes y a consumir de forma responsable, contribuyendo a los ODS 6, 11 y 12. |
+| Legal | **Factible** | Cumple la Ley N.° 29733: el depósito queda en el teléfono, lo que se comparte es anónimo y con consentimiento, y los permisos de ubicación, notificaciones y Bluetooth son opcionales. Utiliza software libre conforme a sus licencias y servicios externos según sus condiciones de uso. |
 | Ambiental | **Positiva** | Incentiva el ahorro y evita el desperdicio del agua, un recurso escaso en Tacna, sin generar residuos físicos. |
 
 ### 5.2. Tecnología de Desarrollo
 
 La solución se construye con un conjunto de tecnologías gratuitas, en su mayoría de código abierto:
 
+**Tabla 2.** Tecnologías empleadas en AguardApp
+
 | Capa | Tecnología | Justificación |
 |---|---|---|
 | Lenguaje y plataforma | Kotlin · Android (API 24 a 36) | Lenguaje oficial de Android; compatible con teléfonos de gama básica. |
-| Interfaz | Jetpack Compose + Material 3 | Interfaz declarativa, con el tema propio de la app (colores sólidos y una sola fuente). |
-| Navegación | Navigation Compose | Rutas declaradas en un solo NavHost. |
-| Persistencia local | Room (SQLite) y SharedPreferences | Room guarda el depósito y los aportes de Guardián. Los retos históricos se importan desde SharedPreferences. |
-| Inyección de dependencias | Koin (koin-androidx-compose) | Tres módulos (aplicación, red y ViewModels); cada pantalla obtiene su ViewModel con `koinViewModel()`. |
-| Estado y asincronía | Corrutinas, Flow y Lifecycle (ViewModel) | Las pantallas observan un `StateFlow` y Room avisa de cada cambio con `Flow`. |
-| Fechas y horas | kotlinx-datetime | Cálculo del nivel, del agotamiento y del próximo llenado. |
-| Mapas | Google Maps Compose (maps-compose) | Mapa de los puntos de cisterna con marcadores por estado y la ubicación del usuario. |
-| Segundo plano y notificaciones | WorkManager (work-runtime-ktx) y NotificationCompat | Revisión periódica cada 30 min que publica notificaciones aunque la app esté cerrada, en tres canales (Mi tanque, Avisos de agua, Ahorro). |
-| Widget | Jetpack Glance (glance-appwidget) | Widget 2x1 de pantalla de inicio con el nivel del tanque. |
-| Red | Retrofit + Gson | Retrofit se usa para la ANA y Supabase. |
-| IoT | ESP32 + sensor ultrasónico HC-SR04 y Bluetooth clásico (SPP) | El ESP32 mide el nivel del tanque y envía los litros al teléfono cada segundo. |
+| Interfaz | Jetpack Compose + Material 3 | Interfaz declarativa con el tema propio de la app (paleta azul, fuente Plus Jakarta Sans y componentes compartidos). |
+| Navegación | Navigation Compose | Dieciséis rutas declaradas en un solo NavHost, con Inicio como pantalla principal. |
+| Persistencia local | Room (SQLite) y SharedPreferences | `aguardapp.db` (versión 6) guarda el hogar, los llenados, el plan de recortes, el Guardián, las represas y las notificaciones; `liga.db` y `sensor.db` guardan las marcas de nivel y la última lectura del sensor. |
+| Inyección de dependencias | Koin (koin-androidx-compose) | Diez módulos por funcionalidad; cada pantalla obtiene su ViewModel con `koinViewModel()`. |
+| Estado y asincronía | Corrutinas, Flow y Lifecycle | Las pantallas observan un `StateFlow` y Room avisa de cada cambio con `Flow`. |
+| Fechas y horas | kotlinx-datetime | Cálculo del nivel, del agotamiento, del próximo llenado y de las semanas de la Liga. |
+| Mapas | Google Maps Compose | Puntos de cisterna, distritos (GeoJSON de OpenStreetMap), represas y ubicación del usuario. |
+| Nube | Supabase (PostgreSQL + RPC) con Retrofit | Liga del Agua, reportes de vecinos, puntos de cisterna y Mi familia, con un código anónimo por hogar. |
+| IoT | ESP32 + HC-SR04 y Bluetooth clásico (SPP) | El ESP32 mide el tanque y envía los litros al teléfono cada segundo; el hogar puede configurar además un canal de ThingSpeak. |
+| Segundo plano y widget | WorkManager y Jetpack Glance | Revisión cada 30 min que publica notificaciones con la app cerrada; widget 2x1 del nivel del tanque. |
+| Recibos | jsoup, PDFBox Android, PdfRenderer y ML Kit | Consulta de la oficina virtual de EPS, lectura del PDF y reconocimiento de texto en el teléfono. |
+| Mi familia | ZXing y Google Code Scanner | Código QR de invitación y su lectura con la cámara. |
+| Avisos EPS | API propia en Python (FastAPI + SQLite) | Reúne comunicados de EPS Tacna, SUNASS y otras fuentes; la app la consulta con Retrofit. |
+| Datos abiertos | API de la Autoridad Nacional del Agua (ANA) | Inventario de presas del departamento de Tacna. |
+| Integración continua | GitHub Actions | Ejecuta las pruebas y publica el APK y los informes en cada cambio de la rama principal. |
 
 La arquitectura general de la solución se muestra a continuación:
 
-**Figura 1.** Arquitectura general de la solución AguardApp.
+**Figura 1.** Arquitectura general de la solución AguardApp
 
 ```mermaid
 flowchart LR
     subgraph DM["Teléfono Android"]
         PRES["Presentación (MVVM):<br/>Screens Compose + ViewModels"]
         DOM["Dominio (DDD):<br/>modelos y casos de uso"]
-        DAT["Datos:<br/>repositorios del depósito,<br/>del mapa y del sensor"]
-        ROOM[("Room / SQLite<br/>aguardapp.db")]
+        DAT["Datos:<br/>repositorios"]
+        ROOM[("Room / SQLite<br/>aguardapp.db, liga.db, sensor.db")]
+        WM["WorkManager y widget"]
     end
-    GM[("Google Maps")]
     ESP["ESP32 + HC-SR04<br/>(tanque)"]
+    SB[("Supabase<br/>PostgreSQL + RPC")]
+    GM[("Google Maps")]
+    API[("API de avisos<br/>FastAPI")]
+    EPS[("Oficina virtual<br/>EPS Tacna")]
+    ANA[("API de la ANA")]
 
     PRES --> DOM
     DAT -. implementa .-> DOM
     DAT --> ROOM
-    PRES -- mapa --> GM
-    ESP -- "Bluetooth: litros cada segundo" --> DAT
+    WM --> DOM
+    ESP -- "Bluetooth clásico" --> DAT
+    DAT -- "HTTPS (RPC)" --> SB
+    DAT -- "HTTPS" --> API
+    DAT -- "HTTP" --> EPS
+    DAT -- "HTTPS" --> ANA
+    PRES -- "mapa" --> GM
 ```
 
 Las pantallas implementadas y sus rutas de navegación son:
 
+**Tabla 3.** Pantallas y rutas de navegación de AguardApp
+
 | Ruta | Pantalla | Función |
 |---|---|---|
 | `bienvenida` | Bienvenida | Presenta la app y pide el consentimiento (solo la primera vez). |
-| `configurar_hogar` | Configurar hogar | Formulario del hogar con validaciones y hora del próximo llenado escrita en formato 24 h. |
-| `mi_deposito` | Mi depósito | Nivel, "Te alcanza hasta", próximo llenado, déficit, consumo y, si el sensor está configurado, la tarjeta "Sensor del tanque" con el nivel medido. |
+| `configurar_hogar` | Configurar hogar | Formulario del hogar con validaciones y hora del próximo llenado en formato 24 h. |
+| `inicio` | Inicio | Saludo, tarjeta con el nivel de Mi depósito, acceso al registro de llenado, campana de notificaciones y accesos a Mapa, Represas, Ahorro, Liga del Agua, Recibos EPS, Mi familia y Avisos EPS. |
+| `mi_deposito` | Mi depósito | Nivel, "Te alcanza hasta", próximo llenado, déficit, consumo, tarjeta del sensor del tanque y detector de fugas. |
 | `registrar_llenado/{tipo}` | Registrar llenado | Llenado completo (confirmar) o parcial (con litros). |
-| `que_recortar` | Qué recortar | Recomendaciones con litros según el hogar; lo marcado se guarda hasta el próximo llenado y se refleja en Mi depósito y Avisos. |
-| `me_quede_sin_agua` | Me quedé sin agua | "Se acabó ahora" o "Se acabó antes, a las HH:mm" (hora escrita; si es posterior a la actual, se toma como de ayer). |
-| `avisos` | Avisos | Alertas de déficit (descontando los recortes elegidos), nivel bajo (menos del 20 %) o sin llenado; cada aviso lleva a la pantalla que lo resuelve. |
-| `mapa` | Puntos de cisterna | Mapa de Google con los puntos de reparto de Tacna, su horario y su estado; se abre desde Inicio. |
+| `que_recortar` | Qué recortar | Recomendaciones con litros según el hogar; lo marcado se guarda hasta el próximo llenado. |
+| `me_quede_sin_agua` | Me quedé sin agua | "Se acabó ahora" o "Se acabó antes, a las HH:mm". |
+| `avisos` | Avisos | Alertas de déficit, nivel bajo o falta de llenado; cada aviso lleva a la pantalla que lo resuelve. |
+| `notificaciones` | Notificaciones | Historial de notificaciones recibidas, agrupado por día, con las no leídas resaltadas. |
+| `mapa` | Puntos de cisterna | Mapa con las cisternas, su horario y estado, la lista de las más cercanas, el aviso "Antes de que se acabe", los distritos y los reportes de vecinos. |
+| `represas` | Represas | Presas del departamento de Tacna según la ANA, en mapa y lista, disponibles sin conexión después de la primera carga. |
+| `ahorro` | Ahorro (Guardián del Agua) | Misiones del día, racha, nivel, calendario y niveles del Guardián con su represa animada. |
+| `liga` | Liga del Agua | Mi tanque, Mi consumo (gráfico semanal y tendencia), Mi puntaje, Ranking mensual de distritos y Duelos. |
+| `recibos_eps` | Recibos EPS | Vinculación con la oficina virtual, último recibo, historial, evolución del consumo, meta mensual, PDF y lectura por foto. |
+| `familia` | Mi familia | Crear la familia, invitar con código o QR, unirse y sincronizar el tanque compartido. |
+| `cortes` | Avisos EPS | Comunicados de cortes y trabajos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. |
 
 ### 5.3. Metodología de implementación (Documento de VISIÓN, SRS, SAD)
 
-El desarrollo siguió el flujo de trabajo GitHub Flow (rama por funcionalidad, revisión por pares y una rama principal protegida) y una arquitectura MVVM + DDD. La ingeniería de requisitos y el diseño se documentaron en tres entregables, adjuntos como anexos:
+El desarrollo siguió el flujo de trabajo GitHub Flow (rama por funcionalidad, revisión por pares mediante pull requests y una rama principal protegida) y una arquitectura MVVM + DDD. La ingeniería de requisitos y el diseño se documentaron en tres entregables, adjuntos como anexos:
 
 - **Documento de Visión (FD02):** define el posicionamiento, los interesados, las características y las restricciones del producto.
-- **Documento SRS (FD03):** especifica los requerimientos funcionales y no funcionales, las reglas de negocio, los procesos y los modelos (casos de uso, clases y secuencia).
-- **Documento SAD (FD04):** describe la arquitectura mediante el modelo de vistas 4+1 (lógica, implementación, procesos y despliegue).
+- **Documento SRS (FD03):** especifica los 22 requerimientos funcionales, los 8 no funcionales, las 21 reglas de negocio, los procesos y los modelos (casos de uso, clases y secuencia).
+- **Documento SAD (FD04):** describe la arquitectura mediante el modelo de vistas 4+1 (casos de uso, lógica, implementación, procesos y despliegue).
+
+**Figura 2.** Secuencia de entregables del proyecto
 
 ```mermaid
 flowchart LR
@@ -207,31 +242,27 @@ flowchart LR
 Durante la implementación se tomaron estas decisiones:
 
 1. **Migración a Android nativo:** el código de AguaTacna (Kotlin Multiplatform) se trasladó a un único módulo Android (`app`), reemplazando las piezas multiplataforma por sus equivalentes de Android.
-2. **Reducción del alcance:** se eliminaron los módulos de sector, recibo, retos y asistente, junto con sus librerías (mapas, OCR, cámara y permisos).
-3. **Solo datos locales:** se eliminaron la sincronización con Supabase, el inicio de sesión con Google y las notificaciones; la aplicación ya no necesita internet ni permisos.
-4. **Simplificación de la arquitectura:** cada pantalla quedó con un Screen y un ViewModel; los modelos y casos de uso del dominio se agruparon por tema; la inyección de dependencias se concentró en un único módulo.
-5. **Diseño:** colores sólidos sin degradados ni sombras, y una sola fuente tipográfica en toda la app.
-6. **Avisos dentro de la aplicación:** en lugar de notificaciones push, que requieren permisos, se agregó una pantalla de avisos que se calcula a partir del depósito y no necesita tablas nuevas.
-7. **Base de datos versión 3:** se agregó la tabla `plan_recortes` para guardar los recortes elegidos hasta el próximo llenado. El paso de la versión 2 a la 3 usa una migración automática de Room (`AutoMigration`) que conserva los datos; solo si falta una migración, Room recrea la base. Los esquemas de cada versión se exportan en `app/schemas/`.
-8. **Privacidad reforzada:** el respaldo automático de Android está desactivado (`allowBackup="false"` y reglas que excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono; además, la casilla de consentimiento de la bienvenida empieza sin marcar.
-9. **Mapa de cisternas:** se agregó la funcionalidad `mapa`, con Google Maps y una barra inferior para pasar de Mi depósito al mapa. Mientras EPS Tacna no publique los puntos oficiales, se usan puntos de prueba; la clave de Google Maps está en el `AndroidManifest.xml`.
-10. **Sensor IoT del tanque:** se construyó un prototipo con un ESP32 y un sensor ultrasónico HC-SR04 que envía el nivel al teléfono por Bluetooth clásico. En Mi depósito, la tarjeta "Sensor del tanque" (funcionalidad `sensor`) conecta con el ESP32 vinculado, muestra los litros y la distancia, y permite calibrar el sensor en tres pasos.
-11. **Inyección completa con Koin:** todos los ViewModels se registran en Koin y cada pantalla los obtiene con `koinViewModel()`.
-12. **Estimación más robusta:** un "me quedé sin agua" registrado menos de 1 hora después del llenado ya no se usa para estimar el consumo, porque se considera un error al registrar.
-13. **Widget del tanque:** widget 2x1 hecho con Jetpack Glance que muestra el nivel del sensor y si el tanque está conectado. Sigue la misma arquitectura por capas: el dominio decide el estado del tanque (caso de uso `ObtenerEstadoTanque`) y la presentación solo lo dibuja, sobre un fondo azul liso. Se actualiza cada hora para ahorrar batería y reutiliza el dibujo del tanque de Mi depósito.
-14. **Notificaciones fuera de la app:** módulo `notificaciones` con dominio, datos y presentación. WorkManager revisa cada 30 minutos el nivel del tanque, los avisos de agua y la racha de ahorro, y notifica cuando vuelve el agua (pasada la hora habitual de llenado, si el nivel de Mi depósito sube), cuando el tanque está al 20 % o menos, cuando sale un aviso nuevo y para continuar la racha. El permiso de notificaciones se pide en tiempo de ejecución con explicación y acceso a ajustes si se bloquea. Las notificaciones reales enviadas se guardan en Room (tabla `notificacion_recibida`, base de datos versión 6) y se consultan desde la campana de Inicio, que indica cuántas hay sin leer.
+2. **El depósito primero y sin conexión:** la primera versión se limitó al módulo Depósito con una base de datos local; los demás módulos se agregaron después como paquetes independientes (`feature/…`), sin cambiar el dominio del depósito.
+3. **Nube solo para funciones opcionales:** Supabase se incorporó para la Liga del Agua, los reportes de vecinos, los puntos de cisterna y Mi familia. No hay cuentas: cada hogar se identifica con un código anónimo y el servidor solo expone funciones (RPC) con seguridad por fila.
+4. **Base de datos versión 6:** a las tablas del depósito y del plan de recortes se sumaron las del Guardián (`guardian_aporte`, `guardian_memoria`), las represas (`presa`) y la bandeja de notificaciones (`notificacion_recibida`). Cada cambio de versión usa una migración automática de Room (`AutoMigration`) que conserva los datos, y los esquemas se exportan en `app/schemas/`.
+5. **Privacidad reforzada:** el respaldo automático de Android está desactivado, la casilla de consentimiento de la bienvenida empieza sin marcar, la Liga pide un consentimiento propio y permite "Salir y borrar mis datos", y los reportes de vecinos nunca envían la ubicación.
+6. **Mapa de cisternas:** Google Maps con los puntos leídos de la tabla `punto_cisterna` de Supabase y una copia local para usarlos sin internet; la lista de cisternas cercanas, el aviso "Antes de que se acabe" y los límites reales de los cinco distritos de Tacna.
+7. **Sensor IoT del tanque:** un ESP32 con un sensor ultrasónico HC-SR04 mide el nivel. La tarjeta "Sensor del tanque" de Mi depósito se conecta al ESP32 por Bluetooth clásico, muestra los litros y la distancia, y permite calibrar el sensor en tres pasos (vacío, 1 L y 2 L). Con el historial nocturno se detectan posibles fugas.
+8. **Notificaciones y widget:** WorkManager revisa cada 30 minutos el nivel del tanque, los avisos de agua y la racha de ahorro, y además se hace una revisión inmediata, solo con datos del teléfono, cuando cambia Mi depósito. Las notificaciones enviadas se guardan en Room y se consultan desde la campana de Inicio. El widget 2x1 (Jetpack Glance) muestra el nivel del tanque y se actualiza cada hora.
+9. **Liga del Agua:** el hogar marca el nivel de su tanque y la aplicación mide el consumo entre dos marcas. El puntaje semanal premia la mejora frente al consumo habitual, los retos de ahorro y la constancia; el ranking de distritos es mensual, usa la mediana de los hogares y pide al menos 5 hogares por distrito.
+10. **Recibos EPS:** un conector lee el formulario de la oficina virtual de EPS Tacna, descarga el PDF del recibo y extrae el periodo, el consumo y el total a pagar dentro del teléfono (PDFBox y ML Kit). Como la oficina virtual solo responde por HTTP, el acceso sin cifrar se limita a ese único dominio y la pantalla advierte el riesgo antes de vincular la cuenta.
+11. **Avisos EPS:** una API propia en Python (FastAPI y SQLite) reúne los comunicados de EPS Tacna, SUNASS y otras fuentes, y extrae el texto de las imágenes con OCR (Tesseract). La aplicación la consulta con Retrofit y filtra por sector EPS, tipo de aviso y periodo.
+12. **Guardián del Agua y Mi familia:** el antiguo módulo de retos se convirtió en un sistema de misiones con XP, niveles y una represa que evoluciona; las misiones compartidas y el tanque pueden sincronizarse entre los teléfonos de la familia, que se unen con un código o un QR válido por 15 minutos.
+13. **Diseño unificado:** Material 3 con la paleta azul propia, una escala tipográfica completa, componentes compartidos en `core/ui/componentes/` (accesos en cuadrícula y en fila con tonos de color) y animaciones suaves al presionar.
+14. **Integración continua:** cada cambio en la rama principal ejecuta las pruebas unitarias en GitHub Actions y publica una versión con el APK y los informes en Word.
 
-Al cierre de esta versión se cuenta con una aplicación funcional que permite configurar el hogar, registrar llenados, consultar el depósito y el déficit, ver qué recortar, declarar que se quedó sin agua y consultar los avisos del depósito, todo sin conexión; además, muestra el mapa de cisternas y toma el nivel real del tanque desde el sensor IoT cuando hay internet.
-
-### 5.4. Notificaciones de agua y saneamiento
-
-El módulo Avisos EPS de Inicio abre la bandeja de avisos de la provincia de Tacna. El usuario puede elegir sector EPS, tipo de aviso y periodo, buscar una calle o asociación y consultar la guía de distritos y subsectores. Las coincidencias geográficas por nombre se muestran como referencias. Cada tarjeta enlaza a la publicación original y distingue los horarios de inicio, reposición y restablecimiento cuando están disponibles.
-
-La API con FastAPI y SQLite incorpora comunicados públicos de EPS Tacna, avisos y noticias de SUNASS y el RSS de Radio Uno. El importador también puede consultar EPSTacna mediante un RSS configurado o mediante Meta Graph con un token autorizado. Tesseract extrae automáticamente el texto de las imágenes disponibles. Dos comunicados históricos de EPS Tacna están disponibles para la demostración. [Guía de la API](../backend/README.md)
+Al cierre de esta versión se cuenta con una aplicación funcional que permite configurar el hogar, registrar llenados, consultar el depósito y el déficit, ver qué recortar, declarar que se quedó sin agua y consultar los avisos del depósito, todo sin conexión. Con internet, además, muestra el mapa de cisternas con los reportes de los vecinos, toma el nivel real del tanque desde el sensor IoT, compite en la Liga del Agua, consulta los recibos y los avisos de EPS Tacna, comparte el tanque con la familia y muestra el estado de las represas. El código cuenta con 212 pruebas unitarias distribuidas en 35 archivos de prueba, que se ejecutaron sin fallos el 08/12/2026.
 
 ## 6. Cronograma
 
-Cronograma del Proyecto AguardApp (agosto – diciembre 2026). Comienzo: mar 25/08/26 · Fin: jue 26/11/26.
+Cronograma del Proyecto AguardApp (agosto – diciembre 2026). Comienzo: mar 25/08/26 · Fin: vie 11/12/26.
+
+**Tabla 4.** Cronograma del proyecto AguardApp
 
 | # | Tarea | Duración | Comienzo | Fin | Predecesoras | Recursos |
 |---|---|---|---|---|---|---|
@@ -241,19 +272,27 @@ Cronograma del Proyecto AguardApp (agosto – diciembre 2026). Comienzo: mar 25/
 | 4 | **2. Diseño** | **20 días** | **lun 14/09/26** | **vie 09/10/26** | | |
 | 5 | Documento SRS (FD03) | 10 días | lun 14/09/26 | vie 25/09/26 | 3 | Equipo Diseño |
 | 6 | Documento SAD (FD04) | 10 días | lun 28/09/26 | vie 09/10/26 | 5 | Equipo Diseño |
-| 7 | **3. Desarrollo** | **42 días** | **mar 15/09/26** | **mié 11/11/26** | | |
+| 7 | **3. Desarrollo** | **59 días** | **mar 15/09/26** | **vie 04/12/26** | | |
 | 8 | Dominio y datos del Depósito | 21 días | mar 15/09/26 | mar 13/10/26 | | Equipo Desarrollo |
 | 9 | Pantallas y navegación | 21 días | mar 15/09/26 | mar 13/10/26 | | Equipo Desarrollo |
 | 10 | Migración a Android nativo y simplificación | 21 días | mar 22/09/26 | mar 20/10/26 | | Equipo Desarrollo |
 | 11 | Integración con la base local (Room) | 14 días | mié 14/10/26 | lun 02/11/26 | 8 | Equipo Desarrollo |
 | 12 | Mapa de cisternas y sensor IoT | 7 días | mar 03/11/26 | mié 11/11/26 | 11 | Equipo Desarrollo |
-| 13 | **4. Cierre** | **24 días** | **mar 03/11/26** | **jue 26/11/26** | | |
-| 14 | Pruebas y piloto | 10 días | mar 03/11/26 | lun 16/11/26 | 11 | Equipo QA |
-| 15 | Informe Final (FD05) | 7 días | mar 17/11/26 | mié 25/11/26 | 14 | Equipo Dirección |
-| 16 | Puesta en producción | 0 días | jue 26/11/26 | jue 26/11/26 | 15 | Equipo TI |
+| 13 | Liga del Agua, ranking y reportes de vecinos | 14 días | jue 12/11/26 | mar 01/12/26 | 12 | Equipo Desarrollo |
+| 14 | Recibos EPS y Avisos EPS | 6 días | lun 16/11/26 | lun 23/11/26 | 11 | Equipo Desarrollo |
+| 15 | Widget, notificaciones y Mi familia | 10 días | vie 20/11/26 | jue 03/12/26 | 12 | Equipo Desarrollo |
+| 16 | Guardián del Agua y represas | 8 días | mar 24/11/26 | jue 03/12/26 | 11 | Equipo Desarrollo |
+| 17 | Sensor por Bluetooth y diseño unificado | 5 días | lun 30/11/26 | vie 04/12/26 | 12 | Equipo Desarrollo |
+| 18 | **4. Cierre** | **15 días** | **lun 23/11/26** | **vie 11/12/26** | | |
+| 19 | Pruebas e integración continua | 10 días | lun 23/11/26 | vie 04/12/26 | 14 | Equipo QA |
+| 20 | Informe Final (FD05) | 4 días | lun 07/12/26 | jue 10/12/26 | 19 | Equipo Dirección |
+| 21 | Puesta en producción | 0 días | vie 11/12/26 | vie 11/12/26 | 20 | Equipo TI |
+
+**Figura 3.** Diagrama de Gantt del proyecto AguardApp
 
 ```mermaid
 gantt
+    todayMarker off
     title Cronograma del Proyecto AguardApp (agosto – diciembre 2026)
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
@@ -273,16 +312,23 @@ gantt
     Migración a Android nativo       :t10, 2026-09-22, 21d
     Integración con Room             :t11, 2026-10-14, 14d
     Mapa de cisternas y sensor IoT   :t12, 2026-11-03, 7d
+    Liga del Agua y reportes         :t13, 2026-11-12, 14d
+    Recibos EPS y Avisos EPS         :t14, 2026-11-16, 6d
+    Widget, notificaciones y familia :t15, 2026-11-20, 10d
+    Guardián del Agua y represas     :t16, 2026-11-24, 8d
+    Sensor Bluetooth y diseño        :t17, 2026-11-30, 5d
 
     section 4. Cierre
-    Pruebas y piloto                 :t13, 2026-11-03, 10d
-    Informe Final (FD05)             :t14, after t13, 7d
-    Puesta en producción             :milestone, t15, 2026-11-26, 0d
+    Pruebas e integración continua   :t19, 2026-11-23, 10d
+    Informe Final (FD05)             :t20, 2026-12-07, 4d
+    Puesta en producción             :milestone, t21, 2026-12-11, 0d
 ```
 
 ## 7. Presupuesto
 
-El presupuesto del proyecto, detallado en el Informe de Factibilidad, se resume a continuación. El costo principal corresponde al recurso humano, dado que las herramientas empleadas son gratuitas y los servicios en la nube (Google Maps) se usan dentro de su cuota gratuita.
+El presupuesto del proyecto, detallado en el Informe de Factibilidad, se resume a continuación. El costo principal corresponde al recurso humano, dado que las herramientas empleadas son gratuitas y los servicios en la nube (Supabase y Google Maps) se usan dentro de su plan gratuito.
+
+**Tabla 5.** Resumen del presupuesto del proyecto
 
 | Categoría | Total (S/) |
 |---|---:|
@@ -291,6 +337,8 @@ El presupuesto del proyecto, detallado en el Informe de Factibilidad, se resume 
 | Costos operativos durante el desarrollo (internet, energía) | 800.00 |
 | Costos del ambiente (dominio) | 70.00 |
 | **Inversión total del proyecto** | **17,720.00** |
+
+**Figura 4.** Distribución del presupuesto del proyecto
 
 ```mermaid
 pie showData
@@ -303,20 +351,21 @@ pie showData
 
 ## 8. Conclusión
 
-- AguardApp responde a una necesidad real de la ciudad de Tacna: saber cuánta agua le queda al hogar y hasta cuándo le alcanza durante el racionamiento.
+- AguardApp responde a una necesidad real de la ciudad de Tacna: saber cuánta agua le queda al hogar y hasta cuándo le alcanza durante el racionamiento, y reunir en una sola aplicación la información que el hogar necesita para actuar a tiempo.
 - El proyecto es viable y factible en las dimensiones técnica, económica, operativa, social, legal y ambiental, con indicadores financieros que respaldan la inversión (VAN positivo, TIR del 22.2 % y B/C de 1.14).
-- Concentrar el producto en el módulo Depósito, con una aplicación Android nativa y datos locales, simplificó la arquitectura y eliminó la dependencia de servidores propios y cuentas.
-- La arquitectura MVVM + DDD, documentada en los entregables FD03 y FD04, separa el dominio de Android y deja cada pantalla con un Screen y un ViewModel, lo que facilitó sumar el mapa de cisternas y el sensor IoT como paquetes nuevos sin cambiar el dominio del depósito.
-- El prototipo IoT (ESP32 + sensor ultrasónico + Bluetooth) demuestra que el nivel del tanque puede medirse en lugar de solo estimarse, y que la aplicación lo recibe directo por Bluetooth, sin internet.
-- La privacidad por diseño —ningún dato del hogar sale del teléfono— alinea la solución con la Ley N.° 29733.
+- Construir primero el módulo Depósito, local y sin cuentas, dio una base estable; sobre ella se sumaron doce funcionalidades como paquetes independientes sin cambiar el dominio del depósito, lo que confirma el valor de la arquitectura MVVM + DDD documentada en FD03 y FD04.
+- Los servicios en la nube (Supabase) se integraron sin servidor propio y sin cuentas de usuario, enviando solo datos anónimos y con consentimiento, lo que mantiene la solución alineada con la Ley N.° 29733.
+- El prototipo IoT (ESP32 + sensor ultrasónico) demuestra que el nivel del tanque puede medirse en lugar de solo estimarse, y que la aplicación lo recibe directo por Bluetooth, sin internet.
+- La Liga del Agua, el Guardián del Agua y la meta de consumo basada en los recibos convierten el ahorro en una actividad medible y compartida entre los hogares y los distritos.
 
 ## Recomendaciones
 
-- Realizar un piloto con 20 a 30 hogares para validar la estimación del consumo y ajustar sus parámetros.
-- Agregar pruebas unitarias para la capa de dominio (estimación del consumo, déficit y recortes), que es Kotlin puro.
-- Evaluar en próximas versiones la reincorporación de funciones fuera del alcance actual (notificaciones push a partir de los avisos actuales, sector y cronograma oficial, sincronización opcional), sin perder el funcionamiento sin conexión.
-- Mantener las pruebas en dispositivos físicos de gama básica.
-- Reemplazar los puntos de cisterna de prueba por los oficiales de EPS Tacna y probar el sensor con un ESP32 y un sensor ultrasónico reales instalados en un tanque.
+- Realizar un piloto con 20 a 30 hogares para validar la estimación del consumo, el puntaje de la Liga y la detección de fugas, y ajustar sus parámetros.
+- Depurar los datos de prueba de Supabase antes del lanzamiento y vigilar la pausa por inactividad del plan gratuito.
+- Gestionar con EPS Tacna la publicación de los puntos de cisterna oficiales y un acceso por HTTPS a su oficina virtual.
+- Desplegar la API de avisos en un servidor con HTTPS y programar su importación periódica.
+- Probar el sensor con un ESP32 y un sensor ultrasónico instalados en un tanque real durante varias semanas.
+- Mantener las pruebas en dispositivos físicos de gama básica y ampliar las pruebas unitarias a las capas de datos.
 
 ## Bibliografía
 
@@ -329,37 +378,7 @@ pie showData
 
 ## Anexos
 
-- **Anexo 01:** [Informe de Factibilidad (FD01)](FD01-Factibilidad.md)
-- **Anexo 02:** [Documento de Visión (FD02)](FD02-Vision.md)
-- **Anexo 03:** [Documento de Especificación de Requerimientos de Software (FD03)](FD03-SRS.md)
-- **Anexo 04:** [Documento de Arquitectura de Software (FD04)](FD04-SAD.md)
-
-
-## Actualización de desarrollo — 18/11/2026: consulta de recibo EPS
-
-Se incorpora en Liga del Agua un flujo para vincular cuenta EPS, actualizar el recibo y desvincular la sesión. El conector implementado lee el formulario público, envía el acceso por HTTP al host exacto de la oficina virtual, cifra las cookies con Android Keystore y busca enlaces HTML al PDF. El PDF se procesa con PDFBox Android (texto digital) o PdfRenderer y ML Kit (OCR con alineación de campos) en el teléfono; se guardan consumo, mes y total a pagar, conservando el recibo anterior ante errores. La contraseña no se guarda y el documento temporal se elimina. El total puede incluir deuda; no se interpreta como consumo ni como cargo exclusivo del periodo.
-
-La nueva biblioteca jsoup permite analizar formularios/enlaces y realizar las solicitudes HTTP/HTTPS al portal EPS. Se añaden pruebas unitarias con respuestas sintéticas para autenticación, sesión vencida, selección de periodo, extracción y bloqueo de redirecciones inseguras. Estas pruebas no equivalen a una certificación del servicio externo.
-
-**Resultado:** se validaron en el Samsung conectado la cuenta real, la descarga del documento, la extracción de los tres campos y su guardado mediante EpsViewModel. No se almacenaron credenciales ni PDFs en el repositorio. Después del ajuste HTTP se inspeccionó el HTML autenticado y se obtuvo el PDF real desde el Samsung conectado. La descarga requirió seguir el menú AJAX y enviar las cabeceras de navegación. La app usa HTTP por solicitud del usuario, solo en la oficina virtual, y advierte que las credenciales viajan sin cifrado. No simula resultados ni vinculación exitosa. El flujo AJAX conocido está implementado sin ejecutar JavaScript arbitrario; CAPTCHA, formularios adicionales o variantes distintas requieren adaptar el conector. No se afirma que haya una API oficial de EPS disponible.
-
-**Verificación de código (18/11/2026):** compilación Debug y 77 pruebas unitarias completadas (antes del ajuste HTTP) sin fallos, incluidas 18 del conector EPS. Se generó `app/build/outputs/apk/debug/app-debug.apk`. No se probó en dispositivo ni con cuenta real; ese resultado no confirma la disponibilidad del portal externo.
-
-**Validación del ajuste HTTP (18/11/2026):** `:app:testDebugUnitTest` y `:app:assembleDebug` completaron correctamente: 78 pruebas, incluidas 19 de EPS, sin fallos. Se comprobó que la política Android bloquea HTTP por defecto y lo permite solo para el host exacto de la oficina virtual. La consulta autenticada del recibo real continúa pendiente.
-
-**Validación final del conector EPS (18/11/2026):** 89 pruebas unitarias aprobadas (30 de EPS), APK Debug compilado y actualización completa verificada en el Samsung con una cuenta y un recibo reales, incluyendo el guardado desde EpsViewModel. La verificación cubre ese formato de recibo; no garantiza disponibilidad del portal ni otros diseños. Se retiraron la actividad temporal y los puntos de diagnóstico. No se incorporaron datos personales, cookies, contraseñas ni documentos reales al repositorio.
-
-
-## Inicio y Recibos EPS — 20/11/2026
-
-Inicio reúne Mi depósito, Mapa, Represas, Ahorro, Liga del Agua y Recibos EPS. El nivel del depósito viene del mismo estado que usa Mi depósito y el acceso a llenado permite elegir completo o parcial. Cada pantalla tiene un acceso de regreso. La interfaz adopta la paleta azul.
-
-Recibos EPS tiene ruta propia y agrupa vinculación, actualización y lectura por foto. `RecibosLocales` conserva las claves del último recibo y Liga del Agua consume ese dato para su resumen, sin presentar la vinculación de EPS dentro de Liga.
-
-**Sesión de EPS vencida (21/11/2026).** Si EPS rechaza la sesión al actualizar, Recibos EPS abre el formulario con el usuario anterior. Al volver a vincular, reintenta actualizar el recibo una vez. La clave se introduce de nuevo y el recibo anterior sigue disponible durante el proceso. Aguarda recuerda localmente el usuario después de vincular la cuenta con éxito y lo rellena al abrir el formulario, incluso tras cerrar la app. Desvincular explícitamente borra el usuario recordado. La clave se vuelve a ingresar.
-
-**Historial de recibos EPS (21/11/2026).** Recibos EPS conserva un historial local por mes facturado, tanto al actualizar desde el portal como al añadir una foto. El recibo de la versión anterior aparece como primer registro. Una nueva lectura del mismo mes actualiza su entrada. Si ya existe un recibo oficial, una foto solo puede completar los días faltantes. Liga sigue leyendo el periodo más reciente. La pantalla compara los dos periodos guardados más recientes, con el consumo y el total a pagar separados. Solo compara litros por día cuando ambos recibos tienen días facturados. La foto permite confirmar el importe y los días como campos opcionales. EPS obtiene los días de un valor explícito o de fechas identificadas como periodo de consumo.
-
-La tarjeta **Evolución del consumo** muestra un gráfico interactivo del consumo o del cargo del mes. Al seleccionar un periodo se ve su detalle, incluidos los datos ausentes. También se muestra cuánto varía el último consumo frente al promedio anterior. Desde la tarjeta del último recibo se puede definir, editar o quitar una meta mensual en m³ tomando como referencia el promedio histórico. La meta se guarda en el teléfono, aparece como línea discontinua y se compara con el consumo de cada recibo. La tarjeta principal reúne el total a pagar y el progreso de la meta. **Descargar PDF** obtiene el último documento original de EPS y abre el selector de Android para elegir nombre y ubicación. **Ver PDF** abre ese mismo documento dentro de la app, con navegación por página y zoom. Si la sesión caduca, la acción se reanuda al vincular la cuenta. El historial presenta filas desplegables con el consumo, el total y el detalle disponible por periodo. El gráfico abarca todo el historial y muestra el valor de consumo o el cargo del mes sobre cada barra. Se puede elegir una foto de la galería o tomarla con la cámara del sistema. Ambas opciones usan la revisión del recibo y la captura temporal se elimina tras procesarla o cancelarla.
-
-Recibos EPS ofrece **Actualizar último recibo** (PDF) e **Importar historial completo** (todos los periodos entregados por Historial de facturación, incluido el más reciente). La importación reutiliza la sesión, conserva consumo, cargo del mes, deuda y total a pagar como campos distintos y actualiza el historial local sin duplicados. La tabla no muestra días facturados, por lo que se conservan los que ya se hayan obtenido de un recibo. Si la sesión vence se reanuda la acción elegida tras volver a vincular.
+- **Anexo 01:** Informe de Factibilidad (FD01)
+- **Anexo 02:** Documento de Visión (FD02)
+- **Anexo 03:** Documento de Especificación de Requerimientos de Software (FD03)
+- **Anexo 04:** Documento de Arquitectura de Software (FD04)
