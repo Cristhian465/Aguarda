@@ -97,7 +97,7 @@ Quedan fuera del alcance de esta versión: la consulta del sector y del cronogra
 
 ### 2.5. Viabilidad del Sistema
 
-Según el Informe de Factibilidad (FD01, Versión 3.0), el proyecto es viable en las dimensiones técnica, económica (inversión estimada de S/ 17,720.00 con VAN positivo y TIR del 22.2 %), operativa, legal (Ley N.° 29733), social y ambiental. La versión final no agrega costos: no hay servidor propio para la aplicación y los servicios externos (Supabase, Firebase y Google Maps) se usan dentro de su plan gratuito.
+Según el Informe de Factibilidad (FD01, Versión 3.0), el proyecto es viable en las dimensiones técnica, económica (inversión estimada de S/ 17,720.00 con VAN positivo y TIR del 22.2 %), operativa, legal (Ley N.° 29733), social y ambiental. La versión final no agrega costos: no hay servidor propio para la aplicación y los servicios externos (Supabase y Google Maps) se usan dentro de su plan gratuito.
 
 ### 2.6. Información obtenida del Levantamiento de Información
 

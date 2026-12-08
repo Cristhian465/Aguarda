@@ -575,7 +575,7 @@ Proyecto académico desarrollado en la **Universidad Privada de Tacna** — 2026
 ## Usar Guardián del Agua
 
 1. Abre **Inicio → Ahorro**. Selecciona Consumo o Reserva, abre una misión y revisa su evidencia. La pantalla muestra el dato disponible cuando se trata de una consulta. Puedes corregir tu propio registro en su periodo.
-2. Para jugar en familia, abre **Mi familia**. Quien crea la familia aporta su represa inicial. Quien acepta una invitación empieza a contribuir a la represa compartida desde la vinculación. En **Ahorro → Mi familia** puedes sincronizar los aportes o configurar el canal ThingSpeak mediante su número y clave de lectura. Firebase es la fuente predeterminada. Al configurar un canal ThingSpeak, ese canal se usa para el hogar. Los canales públicos permiten dejar la clave vacía.
+2. Para jugar en familia, abre **Mi familia**. Quien crea la familia aporta su represa inicial. Quien acepta una invitación empieza a contribuir a la represa compartida desde la vinculación. En **Ahorro → Mi familia** puedes sincronizar los aportes o configurar el canal ThingSpeak mediante su número y clave de lectura. Al configurar un canal ThingSpeak, ese canal se usa para el hogar. Los canales públicos permiten dejar la clave vacía.
 3. Abre **Calendario e insignias** para consultar un día. **Semana y mes** incluye objetivos de constancia y el desafío familiar de diez misiones.
 4. Para el concurso, toca **Probar demostración**. Revisa el déficit del hogar ficticio, completa *Grifo responsable* y consulta *Protege tu reserva*. El paso de 500 a 550 XP desbloquea el sendero de nivel 5. Puedes reiniciar la escena o volver a tus propios datos.
 

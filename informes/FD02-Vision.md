@@ -103,9 +103,8 @@ mindmap
 | MVVM + DDD | Arquitectura que separa la interfaz (Model-View-ViewModel) y organiza el dominio según el negocio. |
 | Room | Biblioteca de persistencia local sobre SQLite en el dispositivo. |
 | Supabase | Plataforma en la nube que provee PostgreSQL y funciones accesibles por API. |
-| Firebase Realtime Database | Base de datos en la nube donde el sensor publica sus lecturas. |
 | ESP32 | Microcontrolador con Wi-Fi y Bluetooth que mide el nivel del tanque. |
-| BLE | Bluetooth Low Energy, conexión directa de bajo consumo entre el sensor y el teléfono. |
+| Bluetooth clásico (SPP) | Conexión serie inalámbrica directa entre el sensor y el teléfono. |
 | EPS Tacna | Empresa Prestadora de Servicios de Saneamiento de Tacna. |
 | Offline-first | Diseño en el que la base de datos local es la fuente de verdad. |
 | ODS | Objetivos de Desarrollo Sostenible de las Naciones Unidas. |
@@ -266,7 +265,7 @@ flowchart TB
 
 ### 4.1. Perspectiva del producto
 
-AguardApp es un producto autónomo que opera como una aplicación Android nativa. No depende de sistemas preexistentes en el hogar del usuario: la base de datos local del teléfono es la fuente de verdad del depósito, y los módulos opcionales se conectan con servicios externos: Supabase (Liga del Agua, reportes, cisternas y Mi familia), Firebase o Bluetooth (sensor del tanque), Google Maps (mapas), la oficina virtual de EPS Tacna (recibos), la API propia de avisos de cortes y la API de la Autoridad Nacional del Agua (represas).
+AguardApp es un producto autónomo que opera como una aplicación Android nativa. No depende de sistemas preexistentes en el hogar del usuario: la base de datos local del teléfono es la fuente de verdad del depósito, y los módulos opcionales se conectan con servicios externos: Supabase (Liga del Agua, reportes, cisternas y Mi familia), Bluetooth clásico (sensor del tanque), Google Maps (mapas), la oficina virtual de EPS Tacna (recibos), la API propia de avisos de cortes y la API de la Autoridad Nacional del Agua (represas).
 
 **Figura 4.** Perspectiva del producto
 
@@ -279,9 +278,7 @@ flowchart LR
         APP <--> DB
     end
     APP -- "datos anónimos" --> SB[("Supabase")]
-    APP -- "lecturas" --> FB[("Firebase")]
-    ESP["Sensor ESP32"] -- "Wi-Fi" --> FB
-    ESP -. "Bluetooth" .-> APP
+    ESP["Sensor ESP32"] -. "Bluetooth clásico" .-> APP
     APP -- "mapas" --> MAP["Google Maps"]
     APP -- "avisos" --> AV["API de avisos"]
     APP -- "recibos" --> EPS["Oficina virtual EPS"]
@@ -300,7 +297,7 @@ flowchart LR
 ### 4.3. Suposiciones y dependencias
 
 - Los usuarios cuentan con un teléfono Android 7.0 o superior.
-- Supabase y Firebase se mantienen disponibles en su plan gratuito durante el desarrollo y el piloto.
+- Supabase se mantiene disponible en su plan gratuito durante el desarrollo y el piloto.
 - EPS Tacna no publica cronogramas por sector consultables; el próximo llenado se calcula con la hora habitual que declara el hogar.
 - Los avisos de cortes dependen de las publicaciones de EPS Tacna, SUNASS y Facebook, y los recibos, de la oficina virtual pública de EPS Tacna.
 - El sensor del tanque es opcional; sin él, el nivel se estima con los llenados registrados.
@@ -372,7 +369,7 @@ mindmap
 
 - El proyecto debe ejecutarse durante el semestre 2026-II, con una inversión que no exceda S/ 17,720.00, cubierta con recursos propios.
 - La aplicación debe ser compatible con dispositivos Android 7.0 o superior, sin requerir hardware de gama alta.
-- La solución debe construirse con tecnologías gratuitas o en su plan gratuito (Kotlin, Jetpack Compose, Room, Koin, Retrofit, Supabase, Firebase y Google Maps).
+- La solución debe construirse con tecnologías gratuitas o en su plan gratuito (Kotlin, Jetpack Compose, Room, Koin, Retrofit, Supabase y Google Maps).
 - La arquitectura debe ser MVVM + DDD, con la capa de dominio independiente de Android.
 - La gestión del depósito no debe depender de internet ni de una cuenta de usuario.
 
@@ -405,8 +402,8 @@ flowchart LR
 ### b) Estándares de comunicación
 
 - **Comunicación app – nube:** protocolo HTTPS con TLS 1.2 o superior.
-- **Acceso a datos en la nube:** API REST de Supabase (PostgREST y funciones RPC) y API REST de Firebase Realtime Database.
-- **Comunicación con el sensor:** Bluetooth Low Energy, con el texto `porcentaje;distanciaCm`.
+- **Acceso a datos en la nube:** API REST de Supabase (PostgREST y funciones RPC).
+- **Comunicación con el sensor:** Bluetooth clásico (puerto serie), con líneas de texto como `DATOS,cm,litros` y órdenes de calibración `CAL,VACIO|1L|2L`.
 
 ### c) Estándares de cumplimiento de la plataforma
 
@@ -446,5 +443,5 @@ El análisis de viabilidad técnica, económica, operativa, legal, social y ambi
 - Documentación de Jetpack Compose: <https://developer.android.com/compose>
 - Documentación de Room (Android): <https://developer.android.com/training/data-storage/room>
 - Documentación oficial de Supabase: <https://supabase.com/docs>
-- Documentación de Firebase Realtime Database: <https://firebase.google.com/docs/database>
+- Documentación de Bluetooth en Android: <https://developer.android.com/develop/connectivity/bluetooth>
 - Documentación de Maps Compose: <https://developers.google.com/maps/documentation/android-sdk/maps-compose>

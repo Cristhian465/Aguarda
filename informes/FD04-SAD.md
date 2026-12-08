@@ -1221,7 +1221,7 @@ flowchart LR
       MAP[mapper]
       ROOM[local: Room DAO, entidades y SharedPreferences]
       REM[remote: Retrofit, HttpURLConnection y jsoup]
-      BLE[bluetooth: SensorTanqueClasico]
+      BT[bluetooth: SensorTanqueClasico]
       WRK[WorkManager: RevisarNotificacionesWorker]
     end
 
@@ -1232,7 +1232,7 @@ flowchart LR
     IMPL --> MAP
     IMPL --> ROOM
     IMPL --> REM
-    IMPL --> BLE
+    IMPL --> BT
     WRK --> UC
     UC --> MOD
 ```
