@@ -122,7 +122,7 @@ El estudio de factibilidad determina la viabilidad del proyecto desde las perspe
 
 El proyecto es técnicamente factible. El equipo de desarrollo posee las competencias necesarias en Kotlin, Jetpack Compose, Room, Koin, Retrofit y en el consumo de servicios en la nube. Las tecnologías seleccionadas son maduras, gratuitas y de amplia comunidad, y están disponibles sin necesidad de adquisiciones especiales.
 
-La viabilidad técnica está respaldada por la aplicación terminada: el módulo Depósito calcula el nivel, el agotamiento y el déficit sin conexión, y sobre él funcionan el mapa de cisternas, el sensor del tanque, la Liga del Agua, los recibos y avisos de EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas. El proyecto cuenta con 212 pruebas automáticas en 35 archivos, que GitHub Actions ejecuta en cada cambio antes de publicar el APK.
+La viabilidad técnica está respaldada por la aplicación terminada: el módulo Depósito calcula el nivel, el agotamiento y el déficit sin conexión, y sobre él funcionan el mapa de cisternas, el sensor del tanque, la Liga del Agua, los recibos y avisos de EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas. El proyecto cuenta con 208 pruebas automáticas en 33 archivos, que GitHub Actions ejecuta en cada cambio antes de publicar el APK.
 
 Respecto al hardware y software, el sistema corre sobre teléfonos Android de gama de entrada y utiliza servicios administrados en la nube, por lo que no exige equipos servidores costosos ni redes especializadas. El acceso a internet solo es necesario para los módulos opcionales, ya que la gestión del depósito funciona sin conexión.
 
@@ -301,7 +301,7 @@ La TIR es la tasa que hace que el VAN sea igual a cero; indica la rentabilidad p
 
 ## 6. Conclusiones
 
-- **El proyecto es técnicamente FACTIBLE.** El equipo domina las tecnologías seleccionadas (Kotlin, Jetpack Compose, Room, Koin, Retrofit y Supabase), todas gratuitas o en su plan gratuito, y la aplicación terminada, con 212 pruebas automáticas, valida la arquitectura propuesta.
+- **El proyecto es técnicamente FACTIBLE.** El equipo domina las tecnologías seleccionadas (Kotlin, Jetpack Compose, Room, Koin, Retrofit y Supabase), todas gratuitas o en su plan gratuito, y la aplicación terminada, con 208 pruebas automáticas, valida la arquitectura propuesta.
 - **El proyecto es económicamente VIABLE.** Con una inversión total de S/ 17,720.00, un VAN de S/ 3,176.00, una TIR del 22.2 % y una relación B/C de 1.14, los indicadores financieros respaldan la inversión y confirman que el proyecto genera valor.
 - **El proyecto es operativamente FACTIBLE.** La aplicación es intuitiva, funciona sin conexión y no requiere personal adicional para su operación; los hogares beneficiarios pueden usarla y mantenerla con un teléfono de gama básica.
 - **El proyecto es legalmente FACTIBLE.** El sistema cumple con la Ley N.° 29733 de Protección de Datos Personales mediante la privacidad por diseño (el depósito queda en el teléfono y lo que se comparte es anónimo y con consentimiento). No existen barreras legales para su desarrollo.

@@ -742,6 +742,8 @@ sequenceDiagram
     Note over W,RN: Al cambiar Mi depósito se llama a soloNivelDelDeposito() sin usar internet
 ```
 
+Al tocar una notificación, en Android o en la campana de Inicio, `rutaDeNotificacion()` elige su destino: las del tanque abren Mi depósito y la de un aviso nuevo abre Avisos EPS en `cortes?aviso={aviso}`, que se desplaza hasta esa tarjeta y la resalta. En Android, el `PendingIntent` lleva la ruta en el extra `destino` y `MainActivity` la entrega a `AppNavHost`, tanto si la aplicación estaba cerrada como si ya estaba abierta.
+
 El widget sigue un flujo más corto: cada hora, o al tocarlo, `NivelTanqueWidget` pide a `ObtenerEstadoTanque` el porcentaje, los litros, la capacidad y si el sensor envió una lectura en los últimos 10 minutos, y dibuja el tanque con Jetpack Glance. Primero intenta una lectura nueva del sensor (`actualizarDesdeApi()`); si no la obtiene, usa la última lectura guardada en `sensor.db`, y la capacidad sale del perfil del hogar en Room.
 
 #### Módulo 8: Avisos EPS
@@ -1248,7 +1250,8 @@ app/src/main/java/com/example/aguardapp/
 │   ├── di/                      (AppModule y ModuloCortes, ModuloFamilia, ModuloLiga,
 │   │                             ModuloNotificaciones, ModuloRecibos, ModuloReportes,
 │   │                             ModuloWidget)
-│   ├── navigation/              (Rutas, AppNavHost, InicioScreen, InicioViewModel)
+│   ├── navigation/              (Rutas, AppNavHost, DestinoNotificacion, InicioScreen,
+│   │                             InicioViewModel)
 │   ├── ui/theme/                (colores, tema, tipografía, barra de estado)
 │   ├── ui/componentes/          (cabeceras, mosaicos, filas de acceso y animaciones)
 │   └── util/Reloj.kt            (hora actual y UUID)
@@ -1455,7 +1458,7 @@ flowchart TB
     ESP -- Bluetooth clásico (SPP) --> APP
 ```
 
-La aplicación se distribuye como un único APK firmado, que un flujo de GitHub Actions compila y publica en cada versión; no requiere cuenta de usuario. La gestión del depósito funciona sin internet; el resto de módulos necesita conexión y, sin ella, muestra la última copia guardada. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04 que mide la distancia hasta el agua y, con los tres puntos de calibración (vacío, 1 L y 2 L) convierte la distancia en litros y envía cada segundo al teléfono, por Bluetooth clásico, la línea `DATOS,cm,litros`. La API de avisos se ejecuta en un equipo aparte con FastAPI; en desarrollo se inicia con `backend/iniciar.ps1` y el teléfono se conecta por USB con `adb reverse`.
+La aplicación se distribuye como un único APK firmado, que un flujo de GitHub Actions compila y publica en cada versión; no requiere cuenta de usuario. La gestión del depósito funciona sin internet; el resto de módulos necesita conexión y, sin ella, muestra la última copia guardada. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04 que mide la distancia hasta el agua y, con los tres puntos de calibración (vacío, 1 L y 2 L) convierte la distancia en litros y envía cada segundo al teléfono, por Bluetooth clásico, la línea `DATOS,cm,litros`. El código del ESP32 está en `iot/esp32/aguarda_tanque/` y usa `BluetoothSerial`. La API de avisos se ejecuta en un equipo aparte con FastAPI; en desarrollo se inicia con `backend/iniciar.ps1` y el teléfono se conecta por USB con `adb reverse`.
 
 ---
 
@@ -1463,7 +1466,7 @@ La aplicación se distribuye como un único APK firmado, que un flujo de GitHub 
 
 ## 4.1. Escenario de funcionalidad
 
-Los atributos de calidad (QA) son propiedades medibles que indican en qué grado el sistema satisface las necesidades de sus interesados. AguardApp entrega de forma completa los veintidós requerimientos funcionales: el módulo Depósito (configurar el hogar, registrar llenados, consultar el nivel y el déficit, ver qué recortar, declarar que se quedó sin agua y los avisos del depósito), el mapa de cisternas con reportes de vecinos, el sensor del tanque con detección de fugas, la Liga del Agua con su ranking, Recibos EPS, Avisos EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas de Tacna. El dominio está cubierto por 212 pruebas unitarias en 35 archivos de prueba, que se ejecutan sin fallos.
+Los atributos de calidad (QA) son propiedades medibles que indican en qué grado el sistema satisface las necesidades de sus interesados. AguardApp entrega de forma completa los veintidós requerimientos funcionales: el módulo Depósito (configurar el hogar, registrar llenados, consultar el nivel y el déficit, ver qué recortar, declarar que se quedó sin agua y los avisos del depósito), el mapa de cisternas con reportes de vecinos, el sensor del tanque con detección de fugas, la Liga del Agua con su ranking, Recibos EPS, Avisos EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas de Tacna. El dominio está cubierto por 208 pruebas unitarias en 33 archivos de prueba, que se ejecutan sin fallos.
 
 ## 4.2. Escenario de usabilidad
 

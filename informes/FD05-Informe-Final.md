@@ -215,14 +215,14 @@ Las pantallas implementadas y sus rutas de navegación son:
 | `que_recortar` | Qué recortar | Recomendaciones con litros según el hogar; lo marcado se guarda hasta el próximo llenado. |
 | `me_quede_sin_agua` | Me quedé sin agua | "Se acabó ahora" o "Se acabó antes, a las HH:mm". |
 | `avisos` | Avisos | Alertas de déficit, nivel bajo o falta de llenado; cada aviso lleva a la pantalla que lo resuelve. |
-| `notificaciones` | Notificaciones | Historial de notificaciones recibidas, agrupado por día, con las no leídas resaltadas. |
+| `notificaciones` | Notificaciones | Historial de notificaciones recibidas, agrupado por día, con las no leídas resaltadas. Al tocar una se abre su apartado. |
 | `mapa` | Puntos de cisterna | Mapa con las cisternas, su horario y estado, la lista de las más cercanas, el aviso "Antes de que se acabe", los distritos y los reportes de vecinos. |
 | `represas` | Represas | Presas del departamento de Tacna según la ANA, en mapa y lista, disponibles sin conexión después de la primera carga. |
 | `ahorro` | Ahorro (Guardián del Agua) | Misiones del día, racha, nivel, calendario y niveles del Guardián con su represa animada. |
 | `liga` | Liga del Agua | Mi tanque, Mi consumo (gráfico semanal y tendencia), Mi puntaje, Ranking mensual de distritos y Duelos. |
 | `recibos_eps` | Recibos EPS | Vinculación con la oficina virtual, último recibo, historial, evolución del consumo, meta mensual, PDF y lectura por foto. |
 | `familia` | Mi familia | Crear la familia, invitar con código o QR, unirse y sincronizar el tanque compartido. |
-| `cortes` | Avisos EPS | Comunicados de cortes y trabajos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. |
+| `cortes?aviso={aviso}` | Avisos EPS | Comunicados de cortes y trabajos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. Si se abre desde una notificación, se desplaza hasta ese aviso y lo resalta. |
 
 ### 5.3. Metodología de implementación (Documento de VISIÓN, SRS, SAD)
 
@@ -248,7 +248,7 @@ Durante la implementación se tomaron estas decisiones:
 5. **Privacidad reforzada:** el respaldo automático de Android está desactivado, la casilla de consentimiento de la bienvenida empieza sin marcar, la Liga pide un consentimiento propio y permite "Salir y borrar mis datos", y los reportes de vecinos nunca envían la ubicación.
 6. **Mapa de cisternas:** Google Maps con los puntos leídos de la tabla `punto_cisterna` de Supabase y una copia local para usarlos sin internet; la lista de cisternas cercanas, el aviso "Antes de que se acabe" y los límites reales de los cinco distritos de Tacna.
 7. **Sensor IoT del tanque:** un ESP32 con un sensor ultrasónico HC-SR04 mide el nivel. La tarjeta "Sensor del tanque" de Mi depósito se conecta al ESP32 por Bluetooth clásico, muestra los litros y la distancia, y permite calibrar el sensor en tres pasos (vacío, 1 L y 2 L). Con el historial nocturno se detectan posibles fugas.
-8. **Notificaciones y widget:** WorkManager revisa cada 30 minutos el nivel del tanque, los avisos de agua y la racha de ahorro, y además se hace una revisión inmediata, solo con datos del teléfono, cuando cambia Mi depósito. Las notificaciones enviadas se guardan en Room y se consultan desde la campana de Inicio. El widget 2x1 (Jetpack Glance) muestra el nivel del tanque y se actualiza cada hora.
+8. **Notificaciones y widget:** WorkManager revisa cada 30 minutos el nivel del tanque, los avisos de agua y la racha de ahorro, y además se hace una revisión inmediata, solo con datos del teléfono, cuando cambia Mi depósito. Las notificaciones enviadas se guardan en Room y se consultan desde la campana de Inicio; al tocar una, las del tanque abren Mi depósito y la de un aviso nuevo abre Avisos EPS en ese aviso. El widget 2x1 (Jetpack Glance) muestra el nivel del tanque y se actualiza cada hora.
 9. **Liga del Agua:** el hogar marca el nivel de su tanque y la aplicación mide el consumo entre dos marcas. El puntaje semanal premia la mejora frente al consumo habitual, los retos de ahorro y la constancia; el ranking de distritos es mensual, usa la mediana de los hogares y pide al menos 5 hogares por distrito.
 10. **Recibos EPS:** un conector lee el formulario de la oficina virtual de EPS Tacna, descarga el PDF del recibo y extrae el periodo, el consumo y el total a pagar dentro del teléfono (PDFBox y ML Kit). Como la oficina virtual solo responde por HTTP, el acceso sin cifrar se limita a ese único dominio y la pantalla advierte el riesgo antes de vincular la cuenta.
 11. **Avisos EPS:** una API propia en Python (FastAPI y SQLite) reúne los comunicados de EPS Tacna, SUNASS y otras fuentes, y extrae el texto de las imágenes con OCR (Tesseract). La aplicación la consulta con Retrofit y filtra por sector EPS, tipo de aviso y periodo.
@@ -256,7 +256,7 @@ Durante la implementación se tomaron estas decisiones:
 13. **Diseño unificado:** Material 3 con la paleta azul propia, una escala tipográfica completa, componentes compartidos en `core/ui/componentes/` (accesos en cuadrícula y en fila con tonos de color) y animaciones suaves al presionar.
 14. **Integración continua:** cada cambio en la rama principal ejecuta las pruebas unitarias en GitHub Actions y publica una versión con el APK y los informes en Word.
 
-Al cierre de esta versión se cuenta con una aplicación funcional que permite configurar el hogar, registrar llenados, consultar el depósito y el déficit, ver qué recortar, declarar que se quedó sin agua y consultar los avisos del depósito, todo sin conexión. Con internet, además, muestra el mapa de cisternas con los reportes de los vecinos, toma el nivel real del tanque desde el sensor IoT, compite en la Liga del Agua, consulta los recibos y los avisos de EPS Tacna, comparte el tanque con la familia y muestra el estado de las represas. El código cuenta con 212 pruebas unitarias distribuidas en 35 archivos de prueba, que se ejecutaron sin fallos el 08/12/2026.
+Al cierre de esta versión se cuenta con una aplicación funcional que permite configurar el hogar, registrar llenados, consultar el depósito y el déficit, ver qué recortar, declarar que se quedó sin agua y consultar los avisos del depósito, todo sin conexión. Con internet, además, muestra el mapa de cisternas con los reportes de los vecinos, toma el nivel real del tanque desde el sensor IoT, compite en la Liga del Agua, consulta los recibos y los avisos de EPS Tacna, comparte el tanque con la familia y muestra el estado de las represas. El código cuenta con 208 pruebas unitarias distribuidas en 33 archivos de prueba, que se ejecutaron sin fallos el 08/12/2026.
 
 ## 6. Cronograma
 
