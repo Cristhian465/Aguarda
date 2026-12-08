@@ -369,7 +369,7 @@ Base `sensor.db`. Última lectura del sensor del tanque, una por canal, para mos
 
 | Campo | Descripción | Tipo de Dato | Longitud | Restricciones |
 |---|---|---|---|---|
-| id | Canal del sensor: 0 para Firebase y Bluetooth, o el número del canal de ThingSpeak | INTEGER | 8 bytes | PK, NOT NULL |
+| id | Canal del sensor: el número del canal de ThingSpeak del hogar | INTEGER | 8 bytes | PK, NOT NULL |
 | porcentaje | Nivel del tanque en porcentaje | REAL | 8 bytes | NOT NULL, entre 0 y 100 |
 | distanciaCm | Distancia medida por el sensor ultrasónico, en centímetros | REAL | 8 bytes | NULL |
 | medidaEnMillis | Momento de la medición en milisegundos desde 1970 | INTEGER | 8 bytes | NOT NULL |
@@ -565,7 +565,7 @@ flowchart LR
     A -- enviar_reporte --> R
     P -- lectura REST --> A
     C -- API de avisos --> A
-    SEN[Firebase, ThingSpeak o Bluetooth] --> S
+    SEN[Canal de ThingSpeak del hogar] --> S
 ```
 
 ## Reglas de negocio

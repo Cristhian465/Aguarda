@@ -69,7 +69,7 @@ El desarrollo de AguardApp se justifica por la necesidad de que cada hogar conoz
 - Avisos del depósito dentro de la aplicación y notificaciones fuera de ella (volvió el agua, tanque al 20 %, nuevo aviso de agua y racha de ahorro), con una bandeja que conserva su historial.
 - Widget de la pantalla de inicio con el nivel del tanque.
 - Mapa de los puntos de reparto de agua en cisterna de Tacna (horario y estado leídos de la nube), cisternas cercanas, aviso "Antes de que se acabe", límites de los distritos y reportes anónimos de los vecinos.
-- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico) por internet (Firebase) o directamente por Bluetooth Low Energy, y detección de posibles fugas durante la madrugada.
+- Lectura del nivel real del tanque desde un sensor IoT (ESP32 con sensor ultrasónico) directamente por Bluetooth clásico, con calibración desde la app, y detección de posibles fugas durante la madrugada.
 - Liga del Agua: medición del consumo del hogar, puntaje semanal, tendencia por regresión lineal y ranking mensual y duelos entre distritos, con consentimiento.
 - Recibos EPS: consulta del recibo desde la oficina virtual de EPS Tacna, historial de consumo, meta mensual, visor del PDF y lectura del recibo por foto.
 - Avisos EPS: comunicados de cortes y trabajos de la provincia de Tacna, con filtros por sector, tipo y periodo.
@@ -119,7 +119,7 @@ AguardApp estima el consumo con el historial real del hogar (los intervalos entr
 
 ### Internet de las cosas (IoT) y medición del nivel del tanque
 
-El internet de las cosas conecta dispositivos físicos para que envíen datos sin intervención humana. Un sensor ultrasónico instalado en la tapa del tanque mide el tiempo que tarda un pulso de sonido en ir y volver desde la superficie del agua; con esa distancia y la altura del tanque se calcula el porcentaje de llenado. Un microcontrolador ESP32 publica esa medición en Firebase Realtime Database, de la que la aplicación lee el último dato mediante su API REST, o la envía directamente al teléfono por Bluetooth Low Energy (BLE) cuando no hay WiFi.
+El internet de las cosas conecta dispositivos físicos para que envíen datos sin intervención humana. Un sensor ultrasónico instalado en la tapa del tanque mide el tiempo que tarda un pulso de sonido en ir y volver desde la superficie del agua; con esa distancia y la altura del tanque se calcula el porcentaje de llenado. Un microcontrolador ESP32 envía esa medición directamente al teléfono por Bluetooth clásico (puerto serie), sin pasar por internet.
 
 ### Servicios en la nube y gamificación
 
@@ -137,7 +137,7 @@ La Ley N.° 29733 exige proteger los datos personales. AguardApp guarda el depó
 
 | Dimensión | Resultado | Sustento |
 |---|---|---|
-| Técnica | **Factible** | El equipo domina las tecnologías seleccionadas, todas gratuitas. La aplicación se compila y se publica como un único APK mediante un flujo automático en GitHub Actions; los servicios en la nube (Supabase, Firebase y Google Maps) se usan sin servidor propio. |
+| Técnica | **Factible** | El equipo domina las tecnologías seleccionadas, todas gratuitas. La aplicación se compila y se publica como un único APK mediante un flujo automático en GitHub Actions; los servicios en la nube (Supabase y Google Maps) se usan sin servidor propio. |
 | Económica | **Viable** | La inversión estimada es de S/ 17,720.00, con un VAN de S/ 3,176.00, una TIR del 22.2 % y una relación beneficio/costo de 1.14, según el Informe de Factibilidad (FD01). Los servicios externos se usan dentro de su plan gratuito, por lo que no hay costos de operación adicionales. |
 | Operativa | **Factible** | La aplicación es simple, funciona sin conexión y no requiere personal adicional; los hogares la usan con un teléfono de gama básica (Android 7.0 o superior). |
 | Social | **Positiva** | Ayuda a las familias a anticipar la falta de agua, a informarse de los cortes y a consumir de forma responsable, contribuyendo a los ODS 6, 11 y 12. |
@@ -161,7 +161,7 @@ La solución se construye con un conjunto de tecnologías gratuitas, en su mayor
 | Fechas y horas | kotlinx-datetime | Cálculo del nivel, del agotamiento, del próximo llenado y de las semanas de la Liga. |
 | Mapas | Google Maps Compose | Puntos de cisterna, distritos (GeoJSON de OpenStreetMap), represas y ubicación del usuario. |
 | Nube | Supabase (PostgreSQL + RPC) con Retrofit | Liga del Agua, reportes de vecinos, puntos de cisterna y Mi familia, con un código anónimo por hogar. |
-| IoT | ESP32 + HC-SR04, Firebase Realtime Database y Bluetooth Low Energy | El ESP32 mide el tanque y publica la lectura en Firebase (o en un canal de ThingSpeak configurado por el hogar) o la envía al teléfono por BLE. |
+| IoT | ESP32 + HC-SR04 y Bluetooth clásico (SPP) | El ESP32 mide el tanque y envía los litros al teléfono cada segundo; el hogar puede configurar además un canal de ThingSpeak. |
 | Segundo plano y widget | WorkManager y Jetpack Glance | Revisión cada 30 min que publica notificaciones con la app cerrada; widget 2x1 del nivel del tanque. |
 | Recibos | jsoup, PDFBox Android, PdfRenderer y ML Kit | Consulta de la oficina virtual de EPS, lectura del PDF y reconocimiento de texto en el teléfono. |
 | Mi familia | ZXing y Google Code Scanner | Código QR de invitación y su lectura con la cámara. |
@@ -183,7 +183,6 @@ flowchart LR
         WM["WorkManager y widget"]
     end
     ESP["ESP32 + HC-SR04<br/>(tanque)"]
-    FB[("Firebase<br/>Realtime Database")]
     SB[("Supabase<br/>PostgreSQL + RPC")]
     GM[("Google Maps")]
     API[("API de avisos<br/>FastAPI")]
@@ -194,9 +193,7 @@ flowchart LR
     DAT -. implementa .-> DOM
     DAT --> ROOM
     WM --> DOM
-    ESP -- "lectura" --> FB
-    ESP -- "Bluetooth LE" --> DAT
-    DAT -- "HTTPS" --> FB
+    ESP -- "Bluetooth clásico" --> DAT
     DAT -- "HTTPS (RPC)" --> SB
     DAT -- "HTTPS" --> API
     DAT -- "HTTP" --> EPS
@@ -218,14 +215,14 @@ Las pantallas implementadas y sus rutas de navegación son:
 | `que_recortar` | Qué recortar | Recomendaciones con litros según el hogar; lo marcado se guarda hasta el próximo llenado. |
 | `me_quede_sin_agua` | Me quedé sin agua | "Se acabó ahora" o "Se acabó antes, a las HH:mm". |
 | `avisos` | Avisos | Alertas de déficit, nivel bajo o falta de llenado; cada aviso lleva a la pantalla que lo resuelve. |
-| `notificaciones` | Notificaciones | Historial de notificaciones recibidas, agrupado por día, con las no leídas resaltadas. |
+| `notificaciones` | Notificaciones | Historial de notificaciones recibidas, agrupado por día, con las no leídas resaltadas. Al tocar una se abre su apartado. |
 | `mapa` | Puntos de cisterna | Mapa con las cisternas, su horario y estado, la lista de las más cercanas, el aviso "Antes de que se acabe", los distritos y los reportes de vecinos. |
 | `represas` | Represas | Presas del departamento de Tacna según la ANA, en mapa y lista, disponibles sin conexión después de la primera carga. |
 | `ahorro` | Ahorro (Guardián del Agua) | Misiones del día, racha, nivel, calendario y niveles del Guardián con su represa animada. |
 | `liga` | Liga del Agua | Mi tanque, Mi consumo (gráfico semanal y tendencia), Mi puntaje, Ranking mensual de distritos y Duelos. |
 | `recibos_eps` | Recibos EPS | Vinculación con la oficina virtual, último recibo, historial, evolución del consumo, meta mensual, PDF y lectura por foto. |
 | `familia` | Mi familia | Crear la familia, invitar con código o QR, unirse y sincronizar el tanque compartido. |
-| `cortes` | Avisos EPS | Comunicados de cortes y trabajos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. |
+| `cortes?aviso={aviso}` | Avisos EPS | Comunicados de cortes y trabajos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. Si se abre desde una notificación, se desplaza hasta ese aviso y lo resalta. |
 
 ### 5.3. Metodología de implementación (Documento de VISIÓN, SRS, SAD)
 
@@ -250,8 +247,8 @@ Durante la implementación se tomaron estas decisiones:
 4. **Base de datos versión 6:** a las tablas del depósito y del plan de recortes se sumaron las del Guardián (`guardian_aporte`, `guardian_memoria`), las represas (`presa`) y la bandeja de notificaciones (`notificacion_recibida`). Cada cambio de versión usa una migración automática de Room (`AutoMigration`) que conserva los datos, y los esquemas se exportan en `app/schemas/`.
 5. **Privacidad reforzada:** el respaldo automático de Android está desactivado, la casilla de consentimiento de la bienvenida empieza sin marcar, la Liga pide un consentimiento propio y permite "Salir y borrar mis datos", y los reportes de vecinos nunca envían la ubicación.
 6. **Mapa de cisternas:** Google Maps con los puntos leídos de la tabla `punto_cisterna` de Supabase y una copia local para usarlos sin internet; la lista de cisternas cercanas, el aviso "Antes de que se acabe" y los límites reales de los cinco distritos de Tacna.
-7. **Sensor IoT del tanque:** un ESP32 con un sensor ultrasónico HC-SR04 mide el nivel. La aplicación lo lee de Firebase Realtime Database mediante su API REST (o del canal de ThingSpeak que el hogar configure en Mi familia) o directamente por Bluetooth Low Energy (la fuente activa se fija en el código) y registra cada lectura nueva como el nivel actual del depósito. Con el historial nocturno se detectan posibles fugas.
-8. **Notificaciones y widget:** WorkManager revisa cada 30 minutos el nivel del tanque, los avisos de agua y la racha de ahorro, y además se hace una revisión inmediata, solo con datos del teléfono, cuando cambia Mi depósito. Las notificaciones enviadas se guardan en Room y se consultan desde la campana de Inicio. El widget 2x1 (Jetpack Glance) muestra el nivel del tanque y se actualiza cada hora.
+7. **Sensor IoT del tanque:** un ESP32 con un sensor ultrasónico HC-SR04 mide el nivel. La tarjeta "Sensor del tanque" de Mi depósito se conecta al ESP32 por Bluetooth clásico, muestra los litros y la distancia, y permite calibrar el sensor en tres pasos (vacío, 1 L y 2 L). Con el historial nocturno se detectan posibles fugas.
+8. **Notificaciones y widget:** WorkManager revisa cada 30 minutos el nivel del tanque, los avisos de agua y la racha de ahorro, y además se hace una revisión inmediata, solo con datos del teléfono, cuando cambia Mi depósito. Las notificaciones enviadas se guardan en Room y se consultan desde la campana de Inicio; al tocar una, las del tanque abren Mi depósito y la de un aviso nuevo abre Avisos EPS en ese aviso. El widget 2x1 (Jetpack Glance) muestra el nivel del tanque y se actualiza cada hora.
 9. **Liga del Agua:** el hogar marca el nivel de su tanque y la aplicación mide el consumo entre dos marcas. El puntaje semanal premia la mejora frente al consumo habitual, los retos de ahorro y la constancia; el ranking de distritos es mensual, usa la mediana de los hogares y pide al menos 5 hogares por distrito.
 10. **Recibos EPS:** un conector lee el formulario de la oficina virtual de EPS Tacna, descarga el PDF del recibo y extrae el periodo, el consumo y el total a pagar dentro del teléfono (PDFBox y ML Kit). Como la oficina virtual solo responde por HTTP, el acceso sin cifrar se limita a ese único dominio y la pantalla advierte el riesgo antes de vincular la cuenta.
 11. **Avisos EPS:** una API propia en Python (FastAPI y SQLite) reúne los comunicados de EPS Tacna, SUNASS y otras fuentes, y extrae el texto de las imágenes con OCR (Tesseract). La aplicación la consulta con Retrofit y filtra por sector EPS, tipo de aviso y periodo.
@@ -259,7 +256,7 @@ Durante la implementación se tomaron estas decisiones:
 13. **Diseño unificado:** Material 3 con la paleta azul propia, una escala tipográfica completa, componentes compartidos en `core/ui/componentes/` (accesos en cuadrícula y en fila con tonos de color) y animaciones suaves al presionar.
 14. **Integración continua:** cada cambio en la rama principal ejecuta las pruebas unitarias en GitHub Actions y publica una versión con el APK y los informes en Word.
 
-Al cierre de esta versión se cuenta con una aplicación funcional que permite configurar el hogar, registrar llenados, consultar el depósito y el déficit, ver qué recortar, declarar que se quedó sin agua y consultar los avisos del depósito, todo sin conexión. Con internet, además, muestra el mapa de cisternas con los reportes de los vecinos, toma el nivel real del tanque desde el sensor IoT, compite en la Liga del Agua, consulta los recibos y los avisos de EPS Tacna, comparte el tanque con la familia y muestra el estado de las represas. El código cuenta con 212 pruebas unitarias distribuidas en 35 archivos de prueba, que se ejecutaron sin fallos el 08/12/2026.
+Al cierre de esta versión se cuenta con una aplicación funcional que permite configurar el hogar, registrar llenados, consultar el depósito y el déficit, ver qué recortar, declarar que se quedó sin agua y consultar los avisos del depósito, todo sin conexión. Con internet, además, muestra el mapa de cisternas con los reportes de los vecinos, toma el nivel real del tanque desde el sensor IoT, compite en la Liga del Agua, consulta los recibos y los avisos de EPS Tacna, comparte el tanque con la familia y muestra el estado de las represas. El código cuenta con 208 pruebas unitarias distribuidas en 33 archivos de prueba, que se ejecutaron sin fallos el 08/12/2026.
 
 ## 6. Cronograma
 
@@ -285,7 +282,7 @@ Cronograma del Proyecto AguardApp (agosto – diciembre 2026). Comienzo: mar 25/
 | 14 | Recibos EPS y Avisos EPS | 6 días | lun 16/11/26 | lun 23/11/26 | 11 | Equipo Desarrollo |
 | 15 | Widget, notificaciones y Mi familia | 10 días | vie 20/11/26 | jue 03/12/26 | 12 | Equipo Desarrollo |
 | 16 | Guardián del Agua y represas | 8 días | mar 24/11/26 | jue 03/12/26 | 11 | Equipo Desarrollo |
-| 17 | Sensor por Firebase y Bluetooth, y diseño unificado | 5 días | lun 30/11/26 | vie 04/12/26 | 12 | Equipo Desarrollo |
+| 17 | Sensor por Bluetooth y diseño unificado | 5 días | lun 30/11/26 | vie 04/12/26 | 12 | Equipo Desarrollo |
 | 18 | **4. Cierre** | **15 días** | **lun 23/11/26** | **vie 11/12/26** | | |
 | 19 | Pruebas e integración continua | 10 días | lun 23/11/26 | vie 04/12/26 | 14 | Equipo QA |
 | 20 | Informe Final (FD05) | 4 días | lun 07/12/26 | jue 10/12/26 | 19 | Equipo Dirección |
@@ -319,7 +316,7 @@ gantt
     Recibos EPS y Avisos EPS         :t14, 2026-11-16, 6d
     Widget, notificaciones y familia :t15, 2026-11-20, 10d
     Guardián del Agua y represas     :t16, 2026-11-24, 8d
-    Sensor Firebase/BLE y diseño     :t17, 2026-11-30, 5d
+    Sensor Bluetooth y diseño        :t17, 2026-11-30, 5d
 
     section 4. Cierre
     Pruebas e integración continua   :t19, 2026-11-23, 10d
@@ -329,7 +326,7 @@ gantt
 
 ## 7. Presupuesto
 
-El presupuesto del proyecto, detallado en el Informe de Factibilidad, se resume a continuación. El costo principal corresponde al recurso humano, dado que las herramientas empleadas son gratuitas y los servicios en la nube (Supabase, Firebase y Google Maps) se usan dentro de su plan gratuito.
+El presupuesto del proyecto, detallado en el Informe de Factibilidad, se resume a continuación. El costo principal corresponde al recurso humano, dado que las herramientas empleadas son gratuitas y los servicios en la nube (Supabase y Google Maps) se usan dentro de su plan gratuito.
 
 **Tabla 5.** Resumen del presupuesto del proyecto
 
@@ -357,8 +354,8 @@ pie showData
 - AguardApp responde a una necesidad real de la ciudad de Tacna: saber cuánta agua le queda al hogar y hasta cuándo le alcanza durante el racionamiento, y reunir en una sola aplicación la información que el hogar necesita para actuar a tiempo.
 - El proyecto es viable y factible en las dimensiones técnica, económica, operativa, social, legal y ambiental, con indicadores financieros que respaldan la inversión (VAN positivo, TIR del 22.2 % y B/C de 1.14).
 - Construir primero el módulo Depósito, local y sin cuentas, dio una base estable; sobre ella se sumaron doce funcionalidades como paquetes independientes sin cambiar el dominio del depósito, lo que confirma el valor de la arquitectura MVVM + DDD documentada en FD03 y FD04.
-- Los servicios en la nube (Supabase y Firebase) se integraron sin servidor propio y sin cuentas de usuario, enviando solo datos anónimos y con consentimiento, lo que mantiene la solución alineada con la Ley N.° 29733.
-- El prototipo IoT (ESP32 + sensor ultrasónico) demuestra que el nivel del tanque puede medirse en lugar de solo estimarse, tanto por internet como por Bluetooth, y que esa medición mejora el cálculo del depósito, las notificaciones y la detección de fugas.
+- Los servicios en la nube (Supabase) se integraron sin servidor propio y sin cuentas de usuario, enviando solo datos anónimos y con consentimiento, lo que mantiene la solución alineada con la Ley N.° 29733.
+- El prototipo IoT (ESP32 + sensor ultrasónico) demuestra que el nivel del tanque puede medirse en lugar de solo estimarse, y que la aplicación lo recibe directo por Bluetooth, sin internet.
 - La Liga del Agua, el Guardián del Agua y la meta de consumo basada en los recibos convierten el ahorro en una actividad medible y compartida entre los hogares y los distritos.
 
 ## Recomendaciones

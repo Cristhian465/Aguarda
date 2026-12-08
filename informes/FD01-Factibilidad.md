@@ -73,9 +73,9 @@ Desarrollar una aplicación móvil que permita a los hogares de Tacna conocer y 
 | Riesgo | Descripción | Mitigación |
 |---|---|---|
 | Disponibilidad de datos oficiales | EPS Tacna no publica cronogramas por sector en un formato que se pueda consultar. | El próximo llenado se calcula con la hora habitual que declara el hogar, y los avisos de cortes se reúnen con una API propia que lee los comunicados de EPS Tacna, SUNASS y Facebook. |
-| Dependencia de servicios gratuitos | El plan gratuito de Supabase pausa el proyecto tras varios días de inactividad, y Firebase y Google Maps tienen cuotas de uso. | El depósito funciona sin conexión; los módulos en la nube son opcionales y la app guarda una copia local de los puntos de cisterna y de la última lectura del sensor. |
+| Dependencia de servicios gratuitos | El plan gratuito de Supabase pausa el proyecto tras varios días de inactividad, y Google Maps tiene cuotas de uso. | El depósito funciona sin conexión; los módulos en la nube son opcionales y la app guarda una copia local de los puntos de cisterna y de la última lectura del sensor. |
 | Adopción de usuarios | El ranking de la Liga del Agua y los reportes de vecinos necesitan varios hogares por distrito. | Un distrito compite desde 5 hogares y un reporte se muestra desde 2; la app indica cuántos hogares le faltan a cada distrito. |
-| Conexión con el sensor | El ESP32 puede quedarse sin Wi-Fi o el hogar puede no tener sensor. | El sensor es opcional: la lectura llega por internet (Firebase o ThingSpeak) o por Bluetooth, y sin sensor el nivel se estima con los llenados registrados. |
+| Conexión con el sensor | El ESP32 puede estar apagado, fuera del alcance del Bluetooth o el hogar puede no tener sensor. | El sensor es opcional: se conecta directo al teléfono por Bluetooth clásico, y sin sensor el nivel se estima con los llenados registrados. |
 | Restricción de tiempo | El tiempo limitado del semestre puede afectar el alcance. | Se priorizó el módulo Depósito y los demás módulos se agregaron después de estabilizarlo. |
 
 ## 3. Análisis de la Situación actual
@@ -92,7 +92,7 @@ La ausencia de una herramienta que muestre el estado de la reserva del hogar y r
 
 #### 3.2.1. Hardware
 
-El proyecto no requiere infraestructura de hardware especializada. Del lado del usuario final basta con un teléfono inteligente con Android 7.0 o superior. De forma opcional, el hogar puede instalar en su tanque un sensor formado por un ESP32 y un sensor ultrasónico HC-SR04, que mide el nivel del agua y lo envía por Wi-Fi o por Bluetooth. Para el desarrollo, el equipo utiliza sus propias computadoras portátiles y un dispositivo Android adicional destinado a las pruebas en equipo físico. Los servicios en la nube (Supabase y Firebase) son administrados, y la API de avisos de cortes se ejecuta en un servidor virtual pequeño.
+El proyecto no requiere infraestructura de hardware especializada. Del lado del usuario final basta con un teléfono inteligente con Android 7.0 o superior. De forma opcional, el hogar puede instalar en su tanque un sensor formado por un ESP32 y un sensor ultrasónico HC-SR04, que mide el nivel del agua y lo envía al teléfono por Bluetooth. Para el desarrollo, el equipo utiliza sus propias computadoras portátiles y un dispositivo Android adicional destinado a las pruebas en equipo físico. Los servicios en la nube (Supabase) son administrados, y la API de avisos de cortes se ejecuta en un servidor virtual pequeño.
 
 #### 3.2.2. Software
 
@@ -109,7 +109,7 @@ La solución se construye con tecnologías gratuitas y de código abierto, o con
 | Inyección de dependencias | Koin | Configuración simple de las dependencias por módulo. |
 | Nube | Supabase (PostgreSQL) con Retrofit | Liga del Agua, reportes de vecinos, puntos de cisterna y Mi familia, con datos anónimos. |
 | Mapas | Google Maps Compose | Puntos de cisterna, distritos, represas y ubicación del usuario. |
-| IoT | ESP32 + HC-SR04, Firebase Realtime Database y Bluetooth Low Energy | Lectura del nivel real del tanque. |
+| IoT | ESP32 + HC-SR04 y Bluetooth clásico (SPP) | Lectura del nivel real del tanque. |
 | Segundo plano y widget | WorkManager y Jetpack Glance | Notificaciones con la app cerrada y widget del tanque. |
 | Avisos de cortes | API propia en Python (FastAPI + SQLite) | Reúne los comunicados de EPS Tacna, SUNASS y Facebook. |
 | Control de versiones e integración continua | Git, GitHub y GitHub Actions | Trabajo colaborativo, pruebas automáticas y publicación del APK. |
@@ -122,7 +122,7 @@ El estudio de factibilidad determina la viabilidad del proyecto desde las perspe
 
 El proyecto es técnicamente factible. El equipo de desarrollo posee las competencias necesarias en Kotlin, Jetpack Compose, Room, Koin, Retrofit y en el consumo de servicios en la nube. Las tecnologías seleccionadas son maduras, gratuitas y de amplia comunidad, y están disponibles sin necesidad de adquisiciones especiales.
 
-La viabilidad técnica está respaldada por la aplicación terminada: el módulo Depósito calcula el nivel, el agotamiento y el déficit sin conexión, y sobre él funcionan el mapa de cisternas, el sensor del tanque, la Liga del Agua, los recibos y avisos de EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas. El proyecto cuenta con 212 pruebas automáticas en 35 archivos, que GitHub Actions ejecuta en cada cambio antes de publicar el APK.
+La viabilidad técnica está respaldada por la aplicación terminada: el módulo Depósito calcula el nivel, el agotamiento y el déficit sin conexión, y sobre él funcionan el mapa de cisternas, el sensor del tanque, la Liga del Agua, los recibos y avisos de EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas. El proyecto cuenta con 208 pruebas automáticas en 33 archivos, que GitHub Actions ejecuta en cada cambio antes de publicar el APK.
 
 Respecto al hardware y software, el sistema corre sobre teléfonos Android de gama de entrada y utiliza servicios administrados en la nube, por lo que no exige equipos servidores costosos ni redes especializadas. El acceso a internet solo es necesario para los módulos opcionales, ya que la gestión del depósito funciona sin conexión.
 
@@ -164,7 +164,7 @@ Corresponden a los requerimientos técnicos para la implantación del software: 
 | Concepto | Total (S/) |
 |---|---:|
 | Base de datos en la nube (Supabase, plan gratuito) | 0.00 |
-| Lectura del sensor (Firebase Realtime Database, plan gratuito) | 0.00 |
+| Lectura del sensor (Bluetooth, sin servicio en la nube) | 0.00 |
 | Mapas (Google Maps SDK para Android, sin costo) | 0.00 |
 | Dominio .pe (anual) | 70.00 |
 | **Total** | **70.00** |
@@ -301,7 +301,7 @@ La TIR es la tasa que hace que el VAN sea igual a cero; indica la rentabilidad p
 
 ## 6. Conclusiones
 
-- **El proyecto es técnicamente FACTIBLE.** El equipo domina las tecnologías seleccionadas (Kotlin, Jetpack Compose, Room, Koin, Retrofit, Supabase y Firebase), todas gratuitas o en su plan gratuito, y la aplicación terminada, con 212 pruebas automáticas, valida la arquitectura propuesta.
+- **El proyecto es técnicamente FACTIBLE.** El equipo domina las tecnologías seleccionadas (Kotlin, Jetpack Compose, Room, Koin, Retrofit y Supabase), todas gratuitas o en su plan gratuito, y la aplicación terminada, con 208 pruebas automáticas, valida la arquitectura propuesta.
 - **El proyecto es económicamente VIABLE.** Con una inversión total de S/ 17,720.00, un VAN de S/ 3,176.00, una TIR del 22.2 % y una relación B/C de 1.14, los indicadores financieros respaldan la inversión y confirman que el proyecto genera valor.
 - **El proyecto es operativamente FACTIBLE.** La aplicación es intuitiva, funciona sin conexión y no requiere personal adicional para su operación; los hogares beneficiarios pueden usarla y mantenerla con un teléfono de gama básica.
 - **El proyecto es legalmente FACTIBLE.** El sistema cumple con la Ley N.° 29733 de Protección de Datos Personales mediante la privacidad por diseño (el depósito queda en el teléfono y lo que se comparte es anónimo y con consentimiento). No existen barreras legales para su desarrollo.

@@ -14,10 +14,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.aguardapp.MainActivity
 import com.example.aguardapp.R
+import com.example.aguardapp.core.navigation.rutaDeNotificacion
 import com.example.aguardapp.core.ui.theme.AguaMedia
 import com.example.aguardapp.feature.notificaciones.domain.model.Notificacion
 import com.example.aguardapp.feature.notificaciones.domain.model.TipoNotificacion
 import com.example.aguardapp.feature.notificaciones.domain.repository.Notificador
+
+const val EXTRA_DESTINO = "destino"
 
 enum class CanalNotificacion(val id: String, val nombre: String, val descripcion: String, val importancia: Int) {
     TANQUE("tanque", "Mi tanque", "Regreso del agua y tanque bajo", NotificationManagerCompat.IMPORTANCE_HIGH),
@@ -48,7 +51,9 @@ class NotificadorAndroid(private val context: Context) : Notificador {
         val abrirApp = PendingIntent.getActivity(
             context,
             notificacion.tipo.ordinal,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_DESTINO, rutaDeNotificacion(notificacion.tipo, notificacion.mensaje)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val aviso = NotificationCompat.Builder(context, canal.id)

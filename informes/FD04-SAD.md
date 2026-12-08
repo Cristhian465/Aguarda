@@ -50,7 +50,7 @@ flowchart TB
 
 ## 1.2. Alcance
 
-El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`) organizada en doce paquetes de funcionalidad (`feature/…`). El núcleo es el módulo Depósito, que funciona sin conexión sobre Room. A su alrededor se suman: el mapa de cisternas con reportes de vecinos (Google Maps y Supabase), el sensor del tanque (ESP32 por Firebase, ThingSpeak o Bluetooth Low Energy) con detección de fugas, la Liga del Agua con ranking de distritos (Supabase), Recibos EPS (oficina virtual de EPS Tacna), Avisos EPS (API propia con FastAPI), las notificaciones con WorkManager, el widget con Jetpack Glance, Mi familia y el Guardián del Agua (sincronizados con Supabase) y las represas de Tacna (Autoridad Nacional del Agua). El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
+El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`) organizada en doce paquetes de funcionalidad (`feature/…`). El núcleo es el módulo Depósito, que funciona sin conexión sobre Room. A su alrededor se suman: el mapa de cisternas con reportes de vecinos (Google Maps y Supabase), el sensor del tanque (ESP32 por Bluetooth clásico, con el canal de ThingSpeak del hogar como opción) con detección de fugas, la Liga del Agua con ranking de distritos (Supabase), Recibos EPS (oficina virtual de EPS Tacna), Avisos EPS (API propia con FastAPI), las notificaciones con WorkManager, el widget con Jetpack Glance, Mi familia y el Guardián del Agua (sincronizados con Supabase) y las represas de Tacna (Autoridad Nacional del Agua). El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
 
 ## 1.3. Definiciones, siglas y abreviaturas
 
@@ -72,8 +72,7 @@ El documento describe la arquitectura de AguardApp, una aplicación Android nati
 | RPC | Llamada a una función almacenada en la base de datos de Supabase. |
 | IoT | Internet de las cosas: dispositivos físicos que envían datos por internet. |
 | ESP32 | Microcontrolador con WiFi y Bluetooth que lee el sensor ultrasónico HC-SR04 del tanque. |
-| BLE | Bluetooth Low Energy: Bluetooth de bajo consumo con el que el ESP32 envía la lectura directamente al teléfono. |
-| Firebase Realtime Database | Base de datos en la nube de Google donde el ESP32 guarda las mediciones del sensor; la aplicación las lee mediante su API REST. |
+| Bluetooth clásico (SPP) | Conexión serie inalámbrica (RFCOMM) entre el teléfono y el ESP32 del tanque; por ella llegan las mediciones y se envían las órdenes de calibración. |
 | ThingSpeak | Servicio IoT de canales de datos; el hogar puede configurar su propio canal en Mi familia. |
 | FastAPI | Framework de Python con el que se construyó la API de avisos de agua y saneamiento. |
 | EPS Tacna | Empresa prestadora de servicios de agua potable y saneamiento de Tacna. |
@@ -134,15 +133,15 @@ El documento se organiza en cuatro secciones: introducción; objetivos y restric
 | RNF-05 | Compatibilidad | Android 7.0 (API 24) o superior; probado contra la API 36. | Media |
 | RNF-06 | Mantenibilidad | MVVM + DDD; dominio en Kotlin puro; un paquete por funcionalidad; Koin por módulos; pruebas unitarias del dominio. | Alta |
 | RNF-07 | Exactitud del cálculo | Consumo estimado con el historial real y tope ante errores del usuario. | Alta |
-| RNF-08 | Consumo de batería y datos | Sensor cada 20 s solo con Mi depósito visible, notificaciones cada 30 min y widget cada hora. | Media |
+| RNF-08 | Consumo de batería y datos | Sensor por Bluetooth solo mientras el usuario lo conecta, notificaciones cada 30 min y widget cada hora. | Media |
 
 ## 2.2. Restricciones
 
 - La gestión del depósito debe funcionar sin conexión, con la base de datos local como única fuente de verdad.
 - El dominio (`domain/`) no puede depender de Android, Room ni Koin: es Kotlin puro.
-- Solo se usan tecnologías gratuitas y servicios en su cuota gratuita: Google Maps, Supabase, Firebase, ThingSpeak y el servicio de mapas de la ANA. El único servicio propio es la API de avisos (FastAPI + SQLite), que solo publica comunicados.
+- Solo se usan tecnologías gratuitas y servicios en su cuota gratuita: Google Maps, Supabase, ThingSpeak y el servicio de mapas de la ANA. El único servicio propio es la API de avisos (FastAPI + SQLite), que solo publica comunicados.
 - No hay cuentas de usuario: el hogar se identifica con un UUID local y, ante Supabase, con un token anónimo o con el código secreto de la familia.
-- Las claves de los servicios están en el código: la de Google Maps en `AndroidManifest.xml`; la URL y la clave anon de Supabase en `SupabaseApi.kt`; la URL de Firebase del sensor en `SensorTanqueApi.kt`; y la URL de la API de avisos en `ModuloCortes.kt`. No se usa `BuildConfig` ni archivos de propiedades.
+- Las claves de los servicios están en el código: la de Google Maps en `AndroidManifest.xml`; la URL y la clave anon de Supabase en `SupabaseApi.kt`; y la URL de la API de avisos en `ModuloCortes.kt`. No se usa `BuildConfig` ni archivos de propiedades.
 - El tráfico HTTP sin cifrar está bloqueado (`network_security_config.xml`), salvo para el host de la oficina virtual de EPS Tacna, que solo atiende por HTTP.
 - El esquema de `aguardapp.db` se exporta en `app/schemas/` (versiones 1 a 6) y cada cambio se aplica con `AutoMigration`, que conserva los datos.
 - Las pantallas no contienen lógica de negocio: solo pintan el `UiState` y llaman funciones del ViewModel.
@@ -613,40 +612,29 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant ESP as ESP32 + HC-SR04
-    participant NUBE as Firebase o ThingSpeak
+    actor U as Usuario
     participant TSE as TarjetaSensor
-    participant VM as SensorViewModel
-    participant BLE as SensorBluetoothBle
-    participant SR as SensorRepositoryImpl
-    participant LDB as sensor.db
-    participant R as DepositoRepository
-    alt Fuente Bluetooth (predeterminada)
-        TSE->>VM: onConectarBluetooth()
-        VM->>BLE: conectar()
-        BLE->>ESP: Busca el servicio BLE durante 15 s y se suscribe
-        loop Cada aviso del ESP32
-            ESP-->>BLE: texto porcentaje#59;distanciaCm
-            BLE-->>VM: LecturaSensor con la hora del teléfono
-            VM->>SR: guardarLectura(lectura)
-            SR->>LDB: guarda la última lectura
-        end
-    else Fuente internet
-        ESP->>NUBE: Publica cada medición
-        loop Cada 20 s mientras Mi depósito está visible
-            VM->>SR: actualizarDesdeApi()
-            SR->>NUBE: GET tanque/ultima.json (o el canal del hogar)
-            NUBE-->>SR: porcentaje, distancia y hora
-            SR->>LDB: guarda la última lectura
-            SR-->>VM: Result(LecturaSensor) o el motivo del error
-        end
+    participant VM as SensorTanqueViewModel
+    participant BT as SensorTanqueClasico
+    participant ESP as ESP32 (BluetoothSerial)
+    U->>TSE: 2. Conectar sensor
+    TSE->>TSE: Pide BLUETOOTH_CONNECT (Android 12+)
+    TSE->>VM: onConectar()
+    VM->>BT: conectar()
+    BT->>ESP: Socket RFCOMM (UUID SPP) con "Aguarda-Tanque" vinculado
+    BT->>ESP: ESTADO
+    loop Cada segundo
+        ESP-->>BT: DATOS,cm,litros
+        BT-->>VM: EstadoSensorTanque (distancia y litros)
+        VM-->>TSE: estado (StateFlow)
     end
-    VM->>R: observarDeposito().first()
-    alt La lectura es más reciente que el último nivel
-        VM->>R: registrarLlenado(hora de la lectura, litros medidos)
-        R-->>VM: Result.success
-    end
-    VM-->>TSE: SensorUiState(%, litros, antigüedad, conexión, error)
+    U->>TSE: Calibrar (vacío, 1 L o 2 L)
+    TSE->>VM: onCalibrar(punto)
+    VM->>BT: calibrar(punto)
+    BT->>ESP: CAL,VACIO | CAL,1L | CAL,2L
+    ESP-->>BT: PROGRESO,punto,n (10 lecturas)
+    ESP-->>BT: OK,mensaje y PUNTOS,vacío,1L,2L
+    BT-->>VM: puntos guardados
 ```
 
 #### Módulo 5: Liga del Agua
@@ -754,6 +742,8 @@ sequenceDiagram
     Note over W,RN: Al cambiar Mi depósito se llama a soloNivelDelDeposito() sin usar internet
 ```
 
+Al tocar una notificación, en Android o en la campana de Inicio, `rutaDeNotificacion()` elige su destino: las del tanque abren Mi depósito y la de un aviso nuevo abre Avisos EPS en `cortes?aviso={aviso}`, que se desplaza hasta esa tarjeta y la resalta. En Android, el `PendingIntent` lleva la ruta en el extra `destino` y `MainActivity` la entrega a `AppNavHost`, tanto si la aplicación estaba cerrada como si ya estaba abierta.
+
 El widget sigue un flujo más corto: cada hora, o al tocarlo, `NivelTanqueWidget` pide a `ObtenerEstadoTanque` el porcentaje, los litros, la capacidad y si el sensor envió una lectura en los últimos 10 minutos, y dibuja el tanque con Jetpack Glance. Primero intenta una lectura nueva del sensor (`actualizarDesdeApi()`); si no la obtiene, usa la última lectura guardada en `sensor.db`, y la capacidad sale del perfil del hogar en Room.
 
 #### Módulo 8: Avisos EPS
@@ -856,7 +846,7 @@ flowchart TB
     CD[CalcularDeficit]
     CR[CalcularRecortes]
     ROOM[(Room / SQLite)]
-    SVM[SensorViewModel]
+    SVM[FugaViewModel]
     W[RevisarNotificacionesWorker]
 
     S -- 1: observa uiState --> VM
@@ -868,7 +858,7 @@ flowchart TB
     VM -- 7: déficit con recortes --> CR
     CR -- 8: litrosQueFaltan --> CD
     VM -- 9: DepositoUiState --> S
-    SVM -- 10: registrarLlenado con la lectura --> R
+    SVM -- 10: lee el depósito para estimar la fuga --> R
     R -- 11: cambio en el depósito --> W
 ```
 
@@ -967,23 +957,24 @@ classDiagram
       +observarUltimaLectura() Flow~LecturaSensor?~
       +actualizarDesdeApi() Result~LecturaSensor~
       +lecturasEntre(desde, hasta) Result
-      +guardarLectura(lectura)
     }
-    class SensorBluetooth {
+    class SensorTanque {
       <<interface>>
-      +conexion StateFlow
-      +lecturas Flow~LecturaSensor~
+      +estado StateFlow~EstadoSensorTanque~
       +conectar()
       +desconectar()
+      +calibrar(punto)
+      +borrarCalibracion()
     }
     class SensorRepositoryImpl
-    class SensorBluetoothBle
-    class SensorTanqueApi
+    class SensorTanqueClasico
     class ThingSpeakApi
     class CanalHogar
-    class SensorViewModel {
-      +onConectarBluetooth()
-      +onUsarMedicion()
+    class SensorTanqueViewModel {
+      +onConectar()
+      +onDesconectar()
+      +onCalibrar(punto)
+      +onBorrarCalibracion()
     }
     class detectarFuga {
       <<función>>
@@ -1005,13 +996,10 @@ classDiagram
     MapaViewModel --> ReportesRepository
     MapaViewModel --> DepositoRepository
     SensorRepositoryImpl ..|> SensorRepository
-    SensorBluetoothBle ..|> SensorBluetooth
-    SensorRepositoryImpl --> SensorTanqueApi
+    SensorTanqueClasico ..|> SensorTanque
     SensorRepositoryImpl --> ThingSpeakApi
     SensorRepositoryImpl --> CanalHogar
-    SensorViewModel --> SensorRepository
-    SensorViewModel --> SensorBluetooth
-    SensorViewModel --> DepositoRepository
+    SensorTanqueViewModel --> SensorTanque
     FugaViewModel --> SensorRepository
     FugaViewModel --> DepositoRepository
     FugaViewModel ..> detectarFuga
@@ -1235,7 +1223,7 @@ flowchart LR
       MAP[mapper]
       ROOM[local: Room DAO, entidades y SharedPreferences]
       REM[remote: Retrofit, HttpURLConnection y jsoup]
-      BLE[bluetooth: SensorBluetoothBle]
+      BT[bluetooth: SensorTanqueClasico]
       WRK[WorkManager: RevisarNotificacionesWorker]
     end
 
@@ -1246,7 +1234,7 @@ flowchart LR
     IMPL --> MAP
     IMPL --> ROOM
     IMPL --> REM
-    IMPL --> BLE
+    IMPL --> BT
     WRK --> UC
     UC --> MOD
 ```
@@ -1262,7 +1250,8 @@ app/src/main/java/com/example/aguardapp/
 │   ├── di/                      (AppModule y ModuloCortes, ModuloFamilia, ModuloLiga,
 │   │                             ModuloNotificaciones, ModuloRecibos, ModuloReportes,
 │   │                             ModuloWidget)
-│   ├── navigation/              (Rutas, AppNavHost, InicioScreen, InicioViewModel)
+│   ├── navigation/              (Rutas, AppNavHost, DestinoNotificacion, InicioScreen,
+│   │                             InicioViewModel)
 │   ├── ui/theme/                (colores, tema, tipografía, barra de estado)
 │   ├── ui/componentes/          (cabeceras, mosaicos, filas de acceso y animaciones)
 │   └── util/Reloj.kt            (hora actual y UUID)
@@ -1270,10 +1259,10 @@ app/src/main/java/com/example/aguardapp/
     ├── bienvenida/      presentation/
     ├── deposito/        domain/ (model, repository, usecase)
     │                    data/ (local, mapper) · presentation/ (componentes)
-    ├── sensor/          domain/ (RecibirLecturasBluetooth, DetectarFuga)
-    │                    data/ (local: sensor.db · remote: SensorTanqueApi,
-    │                    ThingSpeakApi · bluetooth/ · CanalHogar)
-    │                    presentation/ (TarjetaSensor, SensorViewModel, FugaViewModel)
+    ├── sensor/          domain/ (EstadoSensorTanque, SensorTanque, DetectarFuga)
+    │                    data/ (local: sensor.db · remote: ThingSpeakApi ·
+    │                    bluetooth/ SensorTanqueClasico · CanalHogar)
+    │                    presentation/ (TarjetaSensor, SensorTanqueViewModel, FugaViewModel)
     ├── mapa/            domain/ (model, repository, usecase)
     │                    data/ (remote: Supabase · CopiaCisternas)
     │                    presentation/ (MapaScreen, distritos, lista y reporte)
@@ -1315,7 +1304,7 @@ flowchart LR
         RETRO[Retrofit + Gson]
         HTTP[HttpURLConnection]
         JS[jsoup + PDFBox + ML Kit]
-        BLEC[Bluetooth LE]
+        BLEC[Bluetooth clásico]
         WMG[WorkManager]
       end
       LOCAL[(SQLite: aguardapp.db, liga.db, sensor.db)]
@@ -1324,7 +1313,7 @@ flowchart LR
     ESP[ESP32 + HC-SR04]
     GMAPS[(Google Maps)]
     SB[(Supabase)]
-    FB[(Firebase / ThingSpeak)]
+    FB[(ThingSpeak: canal del hogar)]
     AV[(API de avisos FastAPI)]
     EPS[(Oficina virtual EPS Tacna)]
     ANA[(Servicio de presas de la ANA)]
@@ -1348,8 +1337,7 @@ flowchart LR
     RETRO -- HTTPS --> ANA
     HTTP -- HTTPS --> FB
     JS -- HTTP solo a ese host --> EPS
-    BLEC -- BLE --> ESP
-    ESP -- WiFi --> FB
+    BLEC -- Bluetooth serie --> ESP
     MAPS -- HTTPS --> GMAPS
 ```
 
@@ -1358,7 +1346,7 @@ flowchart LR
 | Módulo | Archivo | Registra |
 |---|---|---|
 | `moduloApp` | `AppModule.kt` | Reloj, `UsuarioDao`, `DepositoRepository`, `MapaRepository`, ubicación, distritos, `GuardianRepository` y DAO de presas |
-| `moduloRed` | `AppModule.kt` | `SensorRepository` (Firebase, ThingSpeak y `sensor.db`), `SensorBluetooth`, fuente del sensor, `CanalHogar`, fugas, cliente de la ANA y `RepresasRepository` |
+| `moduloRed` | `AppModule.kt` | `SensorRepository` (ThingSpeak y `sensor.db`), `SensorTanque` (Bluetooth clásico), `CanalHogar`, fugas, cliente de la ANA y `RepresasRepository` |
 | `moduloViewModels` | `AppModule.kt` | ViewModels de Inicio, bienvenida, depósito, mapa, sensor, fugas, Ahorro y represas |
 | `moduloLiga` | `ModuloLiga.kt` | `liga.db`, `LigaRepository`, `ResumenDelHogar`, `RankingRepository` y ViewModels de la Liga |
 | `moduloRecibos` | `ModuloRecibos.kt` | `RecibosLocales`, lector de recibos por foto, `ConsultaEps` y ViewModels de recibos |
@@ -1411,10 +1399,8 @@ flowchart TD
     K2 -- Sin agua --> M[Guardar novedad y nuevo consumo]
     K2 -- Qué recortar --> N[Guardar el plan marcado]
     K2 -- Ninguna, pasa un minuto --> H
-    J -. en paralelo, cada 20 s o por Bluetooth .-> S1[Recibir lectura del sensor]
-    S1 --> S2{¿Más reciente que el último nivel?}
-    S2 -- Sí --> L
-    S2 -- No --> J
+    J -. si el usuario conecta el sensor .-> S1[Recibir litros por Bluetooth cada segundo]
+    S1 --> J
     L --> H
     M --> H
     N --> H
@@ -1427,7 +1413,7 @@ flowchart TD
     P & Q & R & T & U & V --> G
 ```
 
-Las operaciones con la base de datos y con la red se ejecutan en corrutinas fuera del hilo principal (`Dispatchers.IO`); las pantallas observan `StateFlow` y se recomponen solo cuando cambia su estado. La consulta del sensor por internet es un `Flow` que se repite cada 20 s y solo está activo mientras Mi depósito es visible (`SharingStarted.WhileSubscribed`); la conexión Bluetooth se cierra al salir de la pantalla. En segundo plano trabajan dos procesos: WorkManager ejecuta `RevisarNotificacionesWorker` cada 30 min aunque la aplicación esté cerrada, y el widget se actualiza cada hora. Además, cada cambio en Mi depósito dispara una revisión inmediata de las notificaciones del nivel, sin usar internet.
+Las operaciones con la base de datos y con la red se ejecutan en corrutinas fuera del hilo principal (`Dispatchers.IO`); las pantallas observan `StateFlow` y se recomponen solo cuando cambia su estado. El sensor por Bluetooth publica su estado en un `StateFlow`; la lectura del socket corre en un hilo aparte y se detiene al tocar "Desconectar" o al perder la conexión. En segundo plano trabajan dos procesos: WorkManager ejecuta `RevisarNotificacionesWorker` cada 30 min aunque la aplicación esté cerrada, y el widget se actualiza cada hora. Además, cada cambio en Mi depósito dispara una revisión inmediata de las notificaciones del nivel, sin usar internet.
 
 ## 3.5. Vista de despliegue — vista física
 
@@ -1454,7 +1440,7 @@ flowchart TB
       direction LR
       GM[(Google Maps Platform)]
       SB[(Supabase: PostgreSQL + RPC)]
-      FB[(Firebase Realtime Database / ThingSpeak)]
+      FB[(ThingSpeak: canal del hogar)]
       EPS[(Oficina virtual EPS Tacna)]
       ANA[(Servicio de presas de la ANA)]
     end
@@ -1465,15 +1451,14 @@ flowchart TB
     end
     APP -- HTTPS: mapa --> GM
     APP -- HTTPS: cisternas, Liga, reportes, familia y Guardián --> SB
-    APP -- HTTPS: última lectura e historial --> FB
+    APP -- HTTPS: canal del hogar --> FB
     APP -- HTTP: recibos --> EPS
     APP -- HTTPS: presas --> ANA
     APP -- HTTPS: avisos --> API
-    ESP -- WiFi --> FB
-    ESP -- Bluetooth LE --> APP
+    ESP -- Bluetooth clásico (SPP) --> APP
 ```
 
-La aplicación se distribuye como un único APK firmado, que un flujo de GitHub Actions compila y publica en cada versión; no requiere cuenta de usuario. La gestión del depósito funciona sin internet; el resto de módulos necesita conexión y, sin ella, muestra la última copia guardada. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04 que mide la distancia hasta el agua y calcula el porcentaje de llenado. Lo publica en Firebase (o en el canal de ThingSpeak del hogar) o lo envía al teléfono por Bluetooth Low Energy con el texto `porcentaje;distanciaCm`; la fuente activa se fija en el código y por defecto es Bluetooth. La API de avisos se ejecuta en un equipo aparte con FastAPI; en desarrollo se inicia con `backend/iniciar.ps1` y el teléfono se conecta por USB con `adb reverse`.
+La aplicación se distribuye como un único APK firmado, que un flujo de GitHub Actions compila y publica en cada versión; no requiere cuenta de usuario. La gestión del depósito funciona sin internet; el resto de módulos necesita conexión y, sin ella, muestra la última copia guardada. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04 que mide la distancia hasta el agua y, con los tres puntos de calibración (vacío, 1 L y 2 L) convierte la distancia en litros y envía cada segundo al teléfono, por Bluetooth clásico, la línea `DATOS,cm,litros`. El código del ESP32 está en `iot/esp32/aguarda_tanque/` y usa `BluetoothSerial`. La API de avisos se ejecuta en un equipo aparte con FastAPI; en desarrollo se inicia con `backend/iniciar.ps1` y el teléfono se conecta por USB con `adb reverse`.
 
 ---
 
@@ -1481,7 +1466,7 @@ La aplicación se distribuye como un único APK firmado, que un flujo de GitHub 
 
 ## 4.1. Escenario de funcionalidad
 
-Los atributos de calidad (QA) son propiedades medibles que indican en qué grado el sistema satisface las necesidades de sus interesados. AguardApp entrega de forma completa los veintidós requerimientos funcionales: el módulo Depósito (configurar el hogar, registrar llenados, consultar el nivel y el déficit, ver qué recortar, declarar que se quedó sin agua y los avisos del depósito), el mapa de cisternas con reportes de vecinos, el sensor del tanque con detección de fugas, la Liga del Agua con su ranking, Recibos EPS, Avisos EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas de Tacna. El dominio está cubierto por 212 pruebas unitarias en 35 archivos de prueba, que se ejecutan sin fallos.
+Los atributos de calidad (QA) son propiedades medibles que indican en qué grado el sistema satisface las necesidades de sus interesados. AguardApp entrega de forma completa los veintidós requerimientos funcionales: el módulo Depósito (configurar el hogar, registrar llenados, consultar el nivel y el déficit, ver qué recortar, declarar que se quedó sin agua y los avisos del depósito), el mapa de cisternas con reportes de vecinos, el sensor del tanque con detección de fugas, la Liga del Agua con su ranking, Recibos EPS, Avisos EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas de Tacna. El dominio está cubierto por 208 pruebas unitarias en 33 archivos de prueba, que se ejecutan sin fallos.
 
 ## 4.2. Escenario de usabilidad
 
@@ -1493,7 +1478,7 @@ Sin conexión, la gestión del depósito y el Guardián del Agua funcionan igual
 
 ## 4.4. Escenario de rendimiento
 
-Las consultas del depósito se resuelven en la base local y los cálculos (nivel, agotamiento, déficit, puntaje) son operaciones simples en memoria, por lo que las pantallas responden en menos de 2 s. La pantalla Mi depósito se refresca cada minuto sin bloquear la interfaz. La consulta al sensor es una petición pequeña cada 20 s, solo mientras la pantalla está visible; el historial del sensor se guarda en memoria para no repetir la misma consulta, y la lectura de recibos en PDF se ejecuta fuera del hilo principal.
+Las consultas del depósito se resuelven en la base local y los cálculos (nivel, agotamiento, déficit, puntaje) son operaciones simples en memoria, por lo que las pantallas responden en menos de 2 s. La pantalla Mi depósito se refresca cada minuto sin bloquear la interfaz. El historial del sensor se guarda en memoria para no repetir la misma consulta, y la lectura de recibos en PDF se ejecuta fuera del hilo principal.
 
 ## 4.5. Escenario de mantenibilidad
 
@@ -1503,4 +1488,4 @@ El dominio es Kotlin puro y no depende de Android, por lo que se prueba con prue
 
 **Privacidad:** no hay cuentas de usuario. El depósito permanece en el teléfono; ante Supabase el hogar se identifica con un token anónimo o con el código secreto de la familia, la Liga envía su resumen solo con consentimiento y los reportes de vecinos nunca envían la ubicación. Los permisos son internet, ubicación (opcional, al abrir el mapa), notificaciones (Android 13+, opcional) y dispositivos cercanos por Bluetooth (solo al conectar el sensor, sin ubicar al usuario). La consulta EPS no guarda la contraseña, cifra la sesión con Android Keystore y procesa el PDF dentro del teléfono. Las claves en el código son públicas o de solo lectura (la clave anon de Supabase, con seguridad por fila). El respaldo automático de Android está desactivado (`allowBackup="false"`, y `backup_rules.xml` y `data_extraction_rules.xml` excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono. El consentimiento de la bienvenida empieza sin marcar: el usuario debe aceptarlo de forma explícita.
 
-**Consumo de batería y datos:** las tareas periódicas están limitadas: sensor cada 20 s solo con Mi depósito visible, notificaciones cada 30 min con WorkManager y widget cada hora. La revisión inmediata de notificaciones al cambiar el depósito usa solo datos del teléfono.
+**Consumo de batería y datos:** las tareas periódicas están limitadas: el sensor por Bluetooth solo funciona mientras el usuario lo conecta, notificaciones cada 30 min con WorkManager y widget cada hora. La revisión inmediata de notificaciones al cambiar el depósito usa solo datos del teléfono.

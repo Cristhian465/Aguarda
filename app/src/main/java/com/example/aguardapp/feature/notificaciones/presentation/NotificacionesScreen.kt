@@ -1,5 +1,6 @@
 package com.example.aguardapp.feature.notificaciones.presentation
 
+import com.example.aguardapp.core.navigation.rutaDeNotificacion
 import com.example.aguardapp.core.ui.componentes.sombraSuave
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -58,6 +59,7 @@ import com.example.aguardapp.feature.notificaciones.domain.model.TipoNotificacio
 @Composable
 fun NotificacionesScreen(
     onVolver: () -> Unit,
+    onAbrir: (String) -> Unit,
     viewModel: BandejaViewModel = koinViewModel(),
     reloj: Reloj = koinInject()
 ) {
@@ -99,7 +101,10 @@ fun NotificacionesScreen(
                         )
                     }
                     items(delDia, key = { it.id }) { notificacion ->
-                        FilaNotificacion(notificacion) { viewModel.marcarLeida(notificacion.id) }
+                        FilaNotificacion(notificacion) {
+                            viewModel.marcarLeida(notificacion.id)
+                            rutaDeNotificacion(notificacion.tipo, notificacion.mensaje)?.let(onAbrir)
+                        }
                     }
                 }
             }
