@@ -1,5 +1,6 @@
 package com.example.aguardapp.core.navigation
 
+import androidx.compose.runtime.LaunchedEffect
 import com.example.aguardapp.feature.notificaciones.presentation.NotificacionesScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,8 +35,14 @@ import com.example.aguardapp.feature.mapa.presentation.MapaScreen
 import com.example.aguardapp.feature.represas.presentation.RepresasScreen
 
 @Composable
-fun AppNavHost(rutaInicial: String, hayConfiguracion: Boolean) {
+fun AppNavHost(rutaInicial: String, hayConfiguracion: Boolean, destinoPendiente: String? = null, onDestinoAbierto: () -> Unit = {}) {
     val navController = rememberNavController()
+    LaunchedEffect(destinoPendiente) {
+        if (destinoPendiente != null && hayConfiguracion) {
+            navController.navigate(destinoPendiente) { launchSingleTop = true }
+        }
+        if (destinoPendiente != null) onDestinoAbierto()
+    }
     NavHost(navController = navController, startDestination = rutaInicial) {
         composable(Rutas.BIENVENIDA) {
             BienvenidaScreen(onListo = { irDespuesDeLaBienvenida(navController, hayConfiguracion) })
@@ -64,12 +71,16 @@ fun AppNavHost(rutaInicial: String, hayConfiguracion: Boolean) {
             ConBarraDelSistema { RecibosEpsScreen(onVolver = { navController.popBackStack() }) }
         }
 
-        composable(Rutas.CORTES) {
-            ConBarraDelSistema { CortesScreen(onVolver = { navController.popBackStack() }) }
+        composable(
+            Rutas.CORTES_CON_AVISO,
+            arguments = listOf(navArgument(Rutas.ARG_AVISO) { type = NavType.StringType; nullable = true; defaultValue = null })
+        ) { entrada ->
+            val aviso = entrada.arguments?.getString(Rutas.ARG_AVISO)
+            ConBarraDelSistema { CortesScreen(onVolver = { navController.popBackStack() }, avisoBuscado = aviso) }
         }
 
         composable(Rutas.NOTIFICACIONES) {
-            ConBarraDelSistema { NotificacionesScreen(onVolver = { navController.popBackStack() }) }
+            ConBarraDelSistema { NotificacionesScreen(onVolver = { navController.popBackStack() }, onAbrir = { ruta -> navController.navigate(ruta) }) }
         }
 
         composable(Rutas.FAMILIA) {
