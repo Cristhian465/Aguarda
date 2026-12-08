@@ -12,6 +12,4 @@ interface SensorRepository {
     suspend fun actualizarDesdeApi(): Result<LecturaSensor>
 
     suspend fun lecturasEntre(desde: Instant, hasta: Instant): Result<List<LecturaSensor>>
-
-    suspend fun guardarLectura(lectura: LecturaSensor)
 }

@@ -1,5 +1,8 @@
 package com.example.aguardapp.feature.cortes.presentation
 
+import androidx.compose.foundation.border
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,14 +59,23 @@ import com.example.aguardapp.feature.deposito.presentation.componentes.TarjetaBl
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun CortesScreen(onVolver: () -> Unit, viewModel: CortesViewModel = koinViewModel()) {
+fun CortesScreen(onVolver: () -> Unit, avisoBuscado: String? = null, viewModel: CortesViewModel = koinViewModel()) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    val lista = rememberLazyListState()
+    LaunchedEffect(avisoBuscado, estado.cortes, estado.cargando) {
+        val posicion = estado.cortes.indexOfFirst { it.titulo == avisoBuscado }
+        if (avisoBuscado != null && !estado.cargando && posicion >= 0) {
+            val antesDeLosAvisos = if (estado.error != null) 3 else 2
+            lista.animateScrollToItem(antesDeLosAvisos + posicion)
+        }
+    }
     var mostrarAyuda by rememberSaveable { mutableStateOf(false) }
     if (mostrarAyuda) GuiaSectores(estado.catalogo) { mostrarAyuda = false }
     Column(Modifier.fillMaxSize().background(Fondo)) {
         BarraSuperior("Avisos EPS", "Avisos de agua y saneamiento", onVolver)
         LazyColumn(
             modifier = Modifier.weight(1f),
+            state = lista,
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -92,7 +104,7 @@ fun CortesScreen(onVolver: () -> Unit, viewModel: CortesViewModel = koinViewMode
                         Text("No se encontraron avisos con estos filtros.")
                     }
                 }
-                items(estado.cortes, key = { it.id }) { aviso -> TarjetaCorte(aviso, estado.catalogo.sectores) }
+                items(estado.cortes, key = { it.id }) { aviso -> TarjetaCorte(aviso, estado.catalogo.sectores, resaltado = aviso.titulo == avisoBuscado) }
                 if (estado.siguienteDesde != null) item {
                     TextButton(onClick = viewModel::cargarMas, enabled = !estado.cargando) { Text("Ver más avisos") }
                 }
@@ -186,11 +198,12 @@ private fun GuiaSectores(catalogo: CatalogoSectores, onCerrar: () -> Unit) {
 }
 
 @Composable
-private fun TarjetaCorte(corte: CorteAgua, sectores: List<SectorEps>) {
+private fun TarjetaCorte(corte: CorteAgua, sectores: List<SectorEps>, resaltado: Boolean = false) {
     val navegador = LocalUriHandler.current
     var errorAlAbrir by remember(corte.url) { mutableStateOf(false) }
     var textoCompleto by rememberSaveable(corte.id) { mutableStateOf(false) }
-    TarjetaBlanca {
+    val borde = if (resaltado) Modifier.border(2.dp, AguaMedia, MaterialTheme.shapes.large) else Modifier
+    TarjetaBlanca(borde) {
         Surface(
             shape = MaterialTheme.shapes.extraSmall,
             color = if (corte.tipo == "IMPREVISTO") Coral else AguaMedia

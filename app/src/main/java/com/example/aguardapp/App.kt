@@ -9,12 +9,12 @@ import com.example.aguardapp.core.navigation.InicioViewModel
 import com.example.aguardapp.core.ui.theme.AguardAppTheme
 
 @Composable
-fun App(inicio: InicioViewModel = koinViewModel()) {
+fun App(destinoPendiente: String? = null, onDestinoAbierto: () -> Unit = {}, inicio: InicioViewModel = koinViewModel()) {
     AguardAppTheme {
         val uiState by inicio.uiState.collectAsStateWithLifecycle()
         val rutaInicial = uiState.rutaInicial
         if (rutaInicial != null) {
-            AppNavHost(rutaInicial, uiState.hayConfiguracion)
+            AppNavHost(rutaInicial, uiState.hayConfiguracion, destinoPendiente, onDestinoAbierto)
         }
     }
 }

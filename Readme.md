@@ -79,7 +79,7 @@ flowchart TD
 | ✂️ **Qué recortar** | Sugerencias de ahorro cuando el agua no alcanza hasta el próximo llenado |
 | 🏅 **Ahorro** | Guardián del Agua. Misiones de consumo y reserva, una represa por hogar, historial offline y demostración. |
 | 🗺️ **Mapa de cisternas** | Puntos de reparto de agua en Tacna sobre Google Maps, con su horario y estado leídos de Supabase (tabla `punto_cisterna`), la lista de los más cercanos a tu ubicación el aviso "Antes de que se acabe", que te dice a qué cisterna ir antes de quedarte sin agua, y los límites reales de los distritos |
-| 📶 **Sensor IoT del tanque** | Lee el nivel real del tanque (ESP32 + sensor ultrasónico) desde Firebase o por Bluetooth y lo aplica como nivel actual |
+| 📶 **Sensor IoT del tanque** | En Mi depósito, la tarjeta "Sensor del tanque" se conecta por Bluetooth clásico (serie) a un ESP32 con sensor ultrasónico, muestra los litros y la distancia medidos y permite calibrar el recipiente en tres puntos (vacío, 1 L y 2 L) |
 | 🔔 **Avisos** | Alerta dentro de la app si el agua no alcanza, si queda menos del 20 % o si falta registrar un llenado |
 | **Avisos EPS** | El módulo de Inicio muestra avisos de la provincia de Tacna con filtros por sector EPS, tipo y periodo. Incluye búsqueda por calle o asociación, guía de sectores y enlace a la publicación original. |
 | 🧾 **Consulta integrada EPS (en validación)** | Vincula la cuenta, conserva la sesión cifrada y consulta el PDF del recibo mediante HTTP en la oficina virtual; extrae consumo, periodo y total con ML Kit dentro del teléfono. Validado con cuenta y recibo reales en el Samsung conectado. |
@@ -119,7 +119,7 @@ Según el Informe de Factibilidad **(FD01, Versión 1.0)**, el proyecto es viabl
 | **UI** | ![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Material 3](https://img.shields.io/badge/Material_3-757575?style=flat-square&logo=materialdesign&logoColor=white) · Jetpack Glance 1.1.1 (widget) · WorkManager 2.10.0 (notificaciones) |
 | **Base de datos** | ![Room](https://img.shields.io/badge/Room_(SQLite)-003B57?style=flat-square&logo=sqlite&logoColor=white) |
 | **Mapas** | ![Google Maps](https://img.shields.io/badge/Google_Maps_Compose-4285F4?style=flat-square&logo=googlemaps&logoColor=white) |
-| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black) · Bluetooth Low Energy (sensor sin internet) |
+| **Red / HTML** | jsoup 1.24.1 · ![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square&logo=square&logoColor=white) Bluetooth clásico (serie RFCOMM) para el sensor del tanque |
 | **DI** | ![Koin](https://img.shields.io/badge/Koin-F5A623?style=flat-square) |
 | **API de cortes** | Python 3.11+, FastAPI, SQLite y lxml. Tesseract es opcional para avisos en imagen. |
 | **Fechas** | ![kotlinx.datetime](https://img.shields.io/badge/kotlinx.datetime-7F52FF?style=flat-square) |
@@ -160,13 +160,15 @@ AguardApp/
 │               ├── 📁 cortes/             Notificaciones de interrupciones consultadas por Retrofit
 │               ├── 📁 liga/               Liga del Agua: medición del consumo y puntaje del hogar, tendencia por regresión lineal
 │               ├── 📁 mapa/               Mapa de puntos de cisterna, distritos y reportes de vecinos (Google Maps)
-│               ├── 📁 sensor/             Nivel del tanque y detector de fugas desde el sensor IoT (Firebase Realtime Database por REST o Bluetooth LE directo desde el ESP32)
+│               ├── 📁 sensor/             Sensor del tanque por Bluetooth clásico (conectar, calibrar, litros y distancia) y detector de fugas con el canal ThingSpeak del hogar
 │               ├── 📁 ahorro/             Guardián del Agua, misiones, represa animada y persistencia Room
 │               ├── 📁 eps/                Consulta del portal, sesión cifrada y OCR del PDF
 │               ├── 📁 widget/             Widget 2x1 del nivel del tanque (Glance): domain · presentation
 │               └── 📁 notificaciones/     Notificaciones fuera de la app (WorkManager): domain · data · presentation
 │
 ├── 📁 backend/                            API de cortes, importadores y pruebas
+│
+├── 📁 iot/esp32/aguarda_tanque/           Código del ESP32 + HC-SR04 que envía la medición por Bluetooth serie
 │
 └── 📁 informes/                           📋 Documentación académica
     ├── 📄 FD01-Factibilidad.md
@@ -307,7 +309,6 @@ git clone https://github.com/tu-usuario/AguardApp.git
 # 2. Abrir en Android Studio
 
 # 3. Claves: ya están en el código, no hay que configurar nada.
-#    Firebase del sensor (URL de la base)  -> feature/sensor/data/remote/SensorTanqueApi.kt
 #    Supabase (URL y clave anon)           -> feature/liga/data/remote/SupabaseApi.kt
 #    Google Maps                           -> AndroidManifest.xml
 
@@ -316,6 +317,19 @@ git clone https://github.com/tu-usuario/AguardApp.git
 
 # O simplemente presionar ▶️ Run en Android Studio
 ```
+
+---
+
+## 📶 Sensor del tanque por Bluetooth
+
+**Conexiones ESP32 + HC-SR04:** TRIG → GPIO 25, ECHO → GPIO 27 mediante un divisor de voltaje (el HC-SR04 entrega 5 V y el ESP32 admite 3.3 V), GND → GND y VCC → 5 V.
+
+1. Carga `iot/esp32/aguarda_tanque/aguarda_tanque.ino` en un ESP32 clásico con Bluetooth Classic (por ejemplo ESP32 DevKit V1; ESP32-C3 y S3 no lo admiten), seleccionando **ESP32 Dev Module** en Arduino IDE.
+2. En la app, abre **Mi depósito → Sensor del tanque** y toca **1. Vincular Bluetooth** para vincular **Aguarda-Tanque** desde los ajustes del teléfono.
+3. Toca **2. Conectar sensor** y acepta el permiso de dispositivos cercanos. La tarjeta muestra los litros (de 2.00 L) y la distancia medida.
+4. Toca **Calibrar sensor** y sigue los tres pasos en orden: recipiente vacío, 1 L y 2 L. Se promedian 10 lecturas por paso; mantén el agua quieta. El ESP32 guarda la calibración aunque se apague.
+
+**Protocolo (texto por línea):** la app envía `ESTADO`, `CAL,VACIO`, `CAL,1L`, `CAL,2L` y `CAL,BORRAR`; el ESP32 responde `DATOS,distancia_cm,litros` cada segundo (`-` sin calibrar), `PUNTOS,vacio,uno,dos`, `PROGRESO,punto,n`, `OK,mensaje` y `ERROR,mensaje`.
 
 ---
 
@@ -402,6 +416,11 @@ Si hay varios tipos de cambio se aplica el incremento mayor. La clasificación u
 El workflow utiliza los secretos de firma existentes (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Si falta el keystore, adjunta una APK de depuración como hasta ahora. Las publicaciones se procesan en cola. Los reintentos reutilizan el borrador de la misma versión y omiten un release ya publicado para ese commit.
 
 ## 📝 Changelog
+
+### 2026-12-08
+- [Cambiado] Sensor del tanque por Bluetooth clásico. La tarjeta "Sensor del tanque" de Mi depósito se rehízo con el módulo Bluetooth del ESP32: muestra los litros (de 2.00 L) y la distancia, los pasos "1. Vincular Bluetooth" y "2. Conectar sensor" (con "Desconectar" o "Cancelar conexión") y "Calibrar sensor", que abre en la misma tarjeta los tres pasos de calibración (vacío, 1 L y 2 L, con progreso de 10 muestras) y "Borrar calibración". No incluye el dibujo del recipiente. La lógica de envío y recepción por Bluetooth es la misma del módulo original. Nueva estructura de `feature/sensor`: `domain/model/EstadoSensorTanque` (con `PuntoCalibracion`, `PuntosCalibracion`, `ProgresoCalibracion` y `CAPACIDAD_TANQUE_LITROS`), `domain/repository/SensorTanque`, `data/bluetooth/SensorTanqueClasico` y `data/bluetooth/ProtocoloTanqueClasico`, `presentation/SensorTanqueViewModel` y `presentation/TarjetaSensor`. Prueba `ProtocoloTanqueClasicoTest`. Código del ESP32 en `iot/esp32/aguarda_tanque/aguarda_tanque.ino`.
+- [Eliminado] Firebase del sensor (`SensorTanqueApi`, `SensorTanqueApiTest` e `iot/firebase/database.rules.json`) y el sensor Bluetooth LE anterior (`SensorBluetoothBle`, `ProtocoloBluetooth`, `PermisosBluetooth`, `FuenteFijaSensor`, `FuenteSensor`, `ConexionBluetooth`, `SensorBluetooth`, `PreferenciaFuenteSensor`, `RecibirLecturasBluetooth`, `SensorViewModel` y sus pruebas). `SensorRepository` lee solo el canal ThingSpeak del hogar (familia, Ahorro, detector de fugas, widget y notificaciones); sin canal, esas funciones usan el nivel estimado del depósito. Permisos: se quitan `BLUETOOTH_SCAN` y `BLUETOOTH_ADMIN`; quedan `BLUETOOTH_CONNECT` (Android 12+) y `BLUETOOTH` (hasta Android 11).
+- [Agregado] Al tocar una notificación, en la campana o en la barra de Android, la app te lleva a su apartado: "Volvió el agua" y "Tu tanque está al …%" abren Mi depósito, y "Nuevo aviso · …" abre Avisos EPS desplazado hasta esa tarjeta, marcada con un borde azul (no abre la publicación en el navegador). El recordatorio de racha sigue abriendo la app sin cambiar de pantalla. Archivos: `core/navigation/DestinoNotificacion.kt` (`rutaDeNotificacion`), ruta `Rutas.CORTES_CON_AVISO` con el argumento opcional `aviso`, `MainActivity` lee el extra `destino` de la notificación, `AppNavHost` y `App` reciben ese destino, `NotificacionesScreen` recibe `onAbrir` y `CortesScreen` recibe `avisoBuscado`.
 
 ### 2026-12-04
 - [Eliminado] Se quita la simulación del ESP32 del repositorio (carpeta `iot/` de simulación con su circuito, librerías y código). Se conservan las reglas de Firebase en `iot/firebase/database.rules.json`.
