@@ -5,8 +5,8 @@
 **Sistema:** AguardApp — sistema móvil para la gestión de la reserva domiciliaria de agua y la anticipación de cortes durante el racionamiento hídrico en Tacna.  
 **Curso:** Soluciones Móviles I  
 **Docente:** Mag. Alberto Johnatan Flor Rodríguez  
-**Versión:** 2.3  
-**Fecha:** 11/11/2026  
+**Versión:** 3.0  
+**Fecha:** 08/12/2026  
 **Lugar:** Tacna — Perú, 2026
 
 ### Integrantes
@@ -22,11 +22,9 @@
 
 | Versión | Hecha por | Revisada por | Aprobada por | Fecha | Motivo |
 |---|---|---|---|---|---|
-| 1.0 | DJ - JL - CM - IS | AFR | AFR | 30/09/2026 | Versión original |
-| 2.0 | DJ - JL - CM - IS | — | — | 02/10/2026 | Actualización a la arquitectura de AguardApp: Android nativo, MVVM + DDD, módulo Depósito y base de datos local |
-| 2.1 | DJ - JL - CM - IS | — | — | 02/10/2026 | Se agrega la pantalla Avisos (RF-09) y se actualiza la base de datos a la versión 2 |
-| 2.2 | DJ - JL - CM - IS | — | — | 14/10/2026 | Se alinea con el código: plan de recortes (tabla `plan_recortes`, base de datos versión 3 con `AutoMigration`), secuencias y clases corregidas, inyección con Koin y respaldo automático desactivado |
-| 2.3 | DJ - JL - CM - IS | — | — | 11/11/2026 | Se agregan las funcionalidades `mapa` (Google Maps) y `sensor` (Retrofit + ThingSpeak, con un ESP32), la barra inferior, los ViewModels inyectados con Koin (`koinViewModel()`) y los servicios externos en los diagramas de componentes y despliegue |
+| 1.0 | DJ - JL - CM - IS | AFR | AFR | 30/09/2026 | Versión 1 |
+| 2.0 | DJ - JL - CM - IS | - | - | 11/11/2026 | Versión 2 |
+| 3.0 | DJ - JL - CM - IS | - | - | 08/12/2026 | Versión 3 |
 
 ---
 
@@ -35,6 +33,8 @@
 ## 1.1. Propósito — Modelo 4+1
 
 Este documento presenta una visión global de la arquitectura del sistema AguardApp utilizando el modelo de vistas 4+1 de Kruchten. Describe las decisiones arquitectónicas significativas mediante cinco vistas complementarias: casos de uso, lógica, implementación o desarrollo, procesos y despliegue físico.
+
+**Figura 1.** Vistas del modelo 4+1
 
 ```mermaid
 flowchart TB
@@ -50,9 +50,11 @@ flowchart TB
 
 ## 1.2. Alcance
 
-El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`). Depósito y Guardián persisten en Room. Guardián importa las preferencias históricas. Google Maps permite mostrar los puntos de cisterna y Firebase entrega las mediciones del sensor del tanque. El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
+El documento describe la arquitectura de AguardApp, una aplicación Android nativa de un solo módulo (`app`) organizada en doce paquetes de funcionalidad (`feature/…`). El núcleo es el módulo Depósito, que funciona sin conexión sobre Room. A su alrededor se suman: el mapa de cisternas con reportes de vecinos (Google Maps y Supabase), el sensor del tanque (ESP32 por Firebase, ThingSpeak o Bluetooth Low Energy) con detección de fugas, la Liga del Agua con ranking de distritos (Supabase), Recibos EPS (oficina virtual de EPS Tacna), Avisos EPS (API propia con FastAPI), las notificaciones con WorkManager, el widget con Jetpack Glance, Mi familia y el Guardián del Agua (sincronizados con Supabase) y las represas de Tacna (Autoridad Nacional del Agua). El documento cubre la organización en capas y paquetes, la interacción entre objetos, el modelo de datos, los componentes, los procesos y el despliegue.
 
 ## 1.3. Definiciones, siglas y abreviaturas
+
+**Tabla 1.** Definiciones, siglas y abreviaturas
 
 | Término | Definición |
 |---|---|
@@ -64,9 +66,19 @@ El documento describe la arquitectura de AguardApp, una aplicación Android nati
 | Room | Biblioteca de persistencia local sobre SQLite. |
 | Koin | Biblioteca de inyección de dependencias para Kotlin. |
 | Retrofit | Cliente HTTP para Android que convierte una API REST en una interfaz de Kotlin. |
+| WorkManager | Biblioteca de Android que ejecuta tareas periódicas aunque la aplicación esté cerrada. |
+| Jetpack Glance | Biblioteca para construir widgets de la pantalla de inicio con un estilo similar a Compose. |
+| Supabase | Servicio en la nube con base de datos PostgreSQL; la aplicación llama a sus funciones (RPC) mediante REST con una clave pública (anon) y seguridad por fila. |
+| RPC | Llamada a una función almacenada en la base de datos de Supabase. |
 | IoT | Internet de las cosas: dispositivos físicos que envían datos por internet. |
-| ESP32 | Microcontrolador con WiFi que lee el sensor ultrasónico del tanque. |
+| ESP32 | Microcontrolador con WiFi y Bluetooth que lee el sensor ultrasónico HC-SR04 del tanque. |
+| BLE | Bluetooth Low Energy: Bluetooth de bajo consumo con el que el ESP32 envía la lectura directamente al teléfono. |
 | Firebase Realtime Database | Base de datos en la nube de Google donde el ESP32 guarda las mediciones del sensor; la aplicación las lee mediante su API REST. |
+| ThingSpeak | Servicio IoT de canales de datos; el hogar puede configurar su propio canal en Mi familia. |
+| FastAPI | Framework de Python con el que se construyó la API de avisos de agua y saneamiento. |
+| EPS Tacna | Empresa prestadora de servicios de agua potable y saneamiento de Tacna. |
+| ANA | Autoridad Nacional del Agua; publica el inventario de presas. |
+| Android Keystore | Almacén de claves del sistema Android, usado para cifrar la sesión de EPS. |
 | UiState | Clase de datos con todo lo que una pantalla necesita mostrar. |
 | QA | Quality Attribute (atributo de calidad del software). |
 
@@ -82,6 +94,8 @@ El documento se organiza en cuatro secciones: introducción; objetivos y restric
 
 ### 2.1.1. Requerimientos funcionales
 
+**Tabla 2.** Requerimientos funcionales priorizados
+
 | ID | Descripción | Prioridad |
 |---|---|---|
 | RF-01 | Mostrar la bienvenida y pedir el consentimiento la primera vez | Alta |
@@ -95,26 +109,42 @@ El documento se organiza en cuatro secciones: introducción; objetivos y restric
 | RF-09 | Consultar los avisos del depósito (déficit, nivel bajo, sin llenado) | Media |
 | RF-10 | Consultar el mapa de cisternas | Media |
 | RF-11 | Consultar el nivel del sensor del tanque | Media |
-| RF-12 | Registrar retos y consultar el progreso de ahorro | Media |
+| RF-12 | Completar misiones del Guardián del Agua | Media |
+| RF-13 | Ver el nivel del tanque en un widget | Baja |
 | RF-14 | Consultar avisos de agua y saneamiento | Media |
+| RF-15 | Recibir notificaciones fuera de la app | Media |
+| RF-16 | Medir el consumo en la Liga del Agua | Media |
+| RF-17 | Competir en el ranking de distritos | Media |
+| RF-18 | Reportar el estado del agua | Media |
+| RF-19 | Consultar los recibos de EPS Tacna | Media |
+| RF-20 | Compartir el tanque con la familia | Baja |
+| RF-21 | Consultar las represas de Tacna | Baja |
+| RF-22 | Detectar posibles fugas | Baja |
 
 ### 2.1.2. Requerimientos no funcionales — atributos de calidad
 
+**Tabla 3.** Requerimientos no funcionales priorizados
+
 | ID | Atributo | Descripción | Prioridad |
 |---|---|---|---|
-| RNF-01 | Disponibilidad | Gestión del depósito 100 % sin conexión, con Room como única fuente de verdad; mapa, sensor, ranking opcional y consulta EPS usan internet. | Alta |
-| RNF-02 | Privacidad y seguridad | Ningún dato del hogar sale del teléfono; solo se piden los permisos de internet y de ubicación (opcional); identidad con UUID local. | Alta |
-| RNF-03 | Usabilidad | Interfaz simple, una sola fuente, colores sólidos y errores claros debajo de cada campo. | Alta |
-| RNF-04 | Compatibilidad | Android 7.0 (API 24) o superior; probado contra la API 36. | Media |
-| RNF-05 | Mantenibilidad | MVVM + DDD; dominio en Kotlin puro, independiente de Android; un Screen y un ViewModel por pantalla. | Alta |
+| RNF-01 | Disponibilidad | Depósito, avisos del depósito y Guardián del Agua al 100 % sin conexión, con Room como única fuente de verdad; las funciones en línea muestran el motivo y la última copia guardada. | Alta |
+| RNF-02 | Rendimiento | Respuesta de las pantallas en menos de 2 s; cálculos en el dispositivo y red fuera del hilo principal. | Media |
+| RNF-03 | Privacidad y seguridad | Sin cuentas; UUID local y código anónimo ante la nube; consentimiento para la Liga; sesión de EPS cifrada con Android Keystore; respaldo automático desactivado. | Alta |
+| RNF-04 | Usabilidad y accesibilidad | Material 3, una sola familia tipográfica, botones grandes y errores claros debajo de cada campo. | Alta |
+| RNF-05 | Compatibilidad | Android 7.0 (API 24) o superior; probado contra la API 36. | Media |
+| RNF-06 | Mantenibilidad | MVVM + DDD; dominio en Kotlin puro; un paquete por funcionalidad; Koin por módulos; pruebas unitarias del dominio. | Alta |
+| RNF-07 | Exactitud del cálculo | Consumo estimado con el historial real y tope ante errores del usuario. | Alta |
+| RNF-08 | Consumo de batería y datos | Sensor cada 20 s solo con Mi depósito visible, notificaciones cada 30 min y widget cada hora. | Media |
 
 ## 2.2. Restricciones
 
 - La gestión del depósito debe funcionar sin conexión, con la base de datos local como única fuente de verdad.
 - El dominio (`domain/`) no puede depender de Android, Room ni Koin: es Kotlin puro.
-- Solo se usan tecnologías gratuitas; no hay backend propio. Los únicos servicios externos son Google Maps y Firebase, usados dentro de su cuota gratuita y solo para leer datos.
-- Las claves de los servicios externos están en el código: la de Google Maps en `AndroidManifest.xml`, la URL de la base de datos de Firebase del sensor en `SensorTanqueApi.kt`, y la URL y la clave anon de Supabase en `SupabaseApi.kt`. No se usa `BuildConfig` ni archivos de propiedades.
-- El esquema de Room se exporta en `app/schemas/`. Room v5 conserva los aportes por hogar, las revisiones pendientes y los desbloqueos.
+- Solo se usan tecnologías gratuitas y servicios en su cuota gratuita: Google Maps, Supabase, Firebase, ThingSpeak y el servicio de mapas de la ANA. El único servicio propio es la API de avisos (FastAPI + SQLite), que solo publica comunicados.
+- No hay cuentas de usuario: el hogar se identifica con un UUID local y, ante Supabase, con un token anónimo o con el código secreto de la familia.
+- Las claves de los servicios están en el código: la de Google Maps en `AndroidManifest.xml`; la URL y la clave anon de Supabase en `SupabaseApi.kt`; la URL de Firebase del sensor en `SensorTanqueApi.kt`; y la URL de la API de avisos en `ModuloCortes.kt`. No se usa `BuildConfig` ni archivos de propiedades.
+- El tráfico HTTP sin cifrar está bloqueado (`network_security_config.xml`), salvo para el host de la oficina virtual de EPS Tacna, que solo atiende por HTTP.
+- El esquema de `aguardapp.db` se exporta en `app/schemas/` (versiones 1 a 6) y cada cambio se aplica con `AutoMigration`, que conserva los datos.
 - Las pantallas no contienen lógica de negocio: solo pintan el `UiState` y llaman funciones del ViewModel.
 
 ---
@@ -123,41 +153,63 @@ El documento se organiza en cuatro secciones: introducción; objetivos y restric
 
 ## 3.1. Vista de casos de uso
 
-El actor principal es el jefe de hogar, que usa la aplicación en su propio teléfono. El sensor del tanque (un ESP32 que publica sus mediciones en Firebase) participa como actor secundario en la consulta del nivel del sensor.
+El actor principal es el jefe de hogar, que usa la aplicación en su propio teléfono; el integrante de la familia se une al hogar desde otro teléfono. Participan como actores secundarios el sensor del tanque, Supabase, la oficina virtual de EPS Tacna, la API de avisos y el servicio de la ANA.
+
+**Figura 2.** Casos de uso del sistema
 
 ```mermaid
 flowchart LR
-    JH[Jefe de hogar]
+    JH(["Jefe de hogar"])
+    FAMI(["Integrante<br/>de la familia"])
 
-    subgraph SYS[Sistema AguardApp]
-      U1((Ver bienvenida y aceptar))
-      U2((Configurar el hogar))
-      U3((Registrar llenado))
-      U4((Consultar mi depósito))
-      U5((Consultar qué recortar))
-      U6((Declarar que se quedó sin agua))
-      U7((Consultar avisos))
-      U8((Consultar el mapa de cisternas))
-      U9((Consultar el nivel del sensor))
+    subgraph SYS["Sistema AguardApp"]
+        direction TB
+        CU01(["CU-01 Ver bienvenida y aceptar"])
+        CU02(["CU-02 Configurar el hogar"])
+        CU03(["CU-03 Registrar llenado"])
+        CU04(["CU-04 Consultar mi depósito"])
+        CU05(["CU-05 Consultar qué recortar"])
+        CU06(["CU-06 Declarar que se quedó sin agua"])
+        CU07(["CU-07 Consultar avisos"])
+        CU08(["CU-08 Consultar el mapa de cisternas"])
+        CU09(["CU-09 Consultar el nivel del sensor"])
+        CU10(["CU-10 Medir el consumo en la Liga"])
+        CU11(["CU-11 Competir en el ranking"])
+        CU12(["CU-12 Reportar el estado del agua"])
+        CU13(["CU-13 Consultar los recibos EPS"])
+        CU14(["CU-14 Completar misiones del Guardián"])
+        CU15(["CU-15 Consultar avisos EPS"])
+        CU16(["CU-16 Compartir el tanque con la familia"])
+        CU17(["CU-17 Consultar las represas"])
+        CU18(["CU-18 Revisar notificaciones"])
     end
 
-    SEN[Sensor del tanque: ESP32 + Firebase]
+    SEN(["Sensor del tanque"])
+    NUBE(["Supabase"])
+    EPSP(["Oficina virtual EPS"])
+    API(["API de avisos"])
+    ANA(["Servicio de la ANA"])
 
-    JH --> U1
-    JH --> U2
-    JH --> U3
-    JH --> U4
-    JH --> U5
-    JH --> U6
-    JH --> U7
-    JH --> U8
-    JH --> U9
-    SEN --> U9
+    JH --> CU01 & CU02 & CU03 & CU04 & CU05 & CU06 & CU07 & CU08 & CU09
+    JH --> CU10 & CU11 & CU12 & CU13 & CU14 & CU15 & CU16 & CU17 & CU18
+    FAMI --> CU16
+    CU05 -. "«extend»" .-> CU04
+    CU09 -. "«extend»" .-> CU04
+    CU12 -. "«extend»" .-> CU08
+    CU09 --- SEN
+    CU08 & CU11 & CU12 & CU14 & CU16 --- NUBE
+    CU13 --- EPSP
+    CU15 & CU18 --- API
+    CU17 --- ANA
 ```
 
 ## 3.2. Vista lógica
 
 ### 3.2.1. Diagrama de subsistemas / paquetes
+
+Cada funcionalidad es un paquete `feature/…` con sus capas `domain`, `data` y `presentation`; las más pequeñas reúnen el dominio en uno o dos archivos. El paquete `core` contiene lo común: arranque, navegación, base de datos, inyección de dependencias y tema visual.
+
+**Figura 3.** Diagrama de paquetes
 
 ```mermaid
 flowchart TB
@@ -165,69 +217,58 @@ flowchart TB
     MAIN[AguardApplication / MainActivity / App]
     subgraph CORE[core]
       NAV[navigation: Rutas, AppNavHost, InicioScreen, InicioViewModel]
-      DI[di: AppModule]
+      DI[di: AppModule y siete archivos Modulo*]
       DB[db: AguardAppDatabase]
       DATA[data: Usuario]
-      THEME[ui.theme]
-      UTIL[util: Reloj, UUID]
+      UI[ui: theme y componentes]
+      UTIL[util: Reloj y UUID]
     end
-    BIEN[feature/bienvenida: presentation]
-    AHORRO[feature/ahorro: Guardián, Compose, ViewModel y Room]
-    subgraph DEP[feature/deposito]
-      PRES[presentation]
-      DOM[domain]
-      DAT[data]
+    subgraph AGUA[Gestión del agua en casa]
+      BIEN[bienvenida]
+      DEP[deposito]
+      SEN[sensor]
+      WID[widget]
+      NOT[notificaciones]
     end
-    subgraph MAPA[feature/mapa]
-      MPRES[presentation]
-      MDOM[domain]
-      MDAT[data]
+    subgraph AHO[Ahorro y comunidad]
+      AHORRO[ahorro: Guardián del Agua]
+      LIGA[liga: Liga del Agua y ranking]
+      FAM[familia: Mi familia]
     end
-    subgraph SEN[feature/sensor]
-      SPRES[presentation]
-      SDOM[domain]
-      SDAT[data: HTTP directo]
+    subgraph INFO[Información de la ciudad]
+      MAPA[mapa: cisternas, distritos y reportes]
+      CORTES[cortes: Avisos EPS]
+      EPS[eps: Recibos EPS]
+      REP[represas]
     end
-    subgraph WID[feature/widget]
-      WPRES[presentation: NivelTanqueWidget + ContenidoWidget con Glance]
-      WDOM[domain: EstadoTanque + ObtenerEstadoTanque]
-    end
-    WPRES --> WDOM
-    WDOM --> SDOM
-    subgraph NOT[feature/notificaciones]
-      NPRES[presentation: TarjetaNotificaciones + EstadoPermiso + NotificacionesScreen + BandejaViewModel]
-      NDOM[domain: evaluarNotificaciones + RevisarNotificaciones]
-      NDAT[data: RevisarNotificacionesWorker + NotificadorAndroid + BandejaNotificacionesRoom]
-    end
-    NPRES --> NDOM
-    NDAT -. implementa .-> NDOM
-    NDAT --> SDAT
 
     MAIN --> NAV
     MAIN --> DI
-    NAV --> BIEN
-    NAV --> AHORRO
-    AHORRO --> GS[RPC familiar de aportes y canal IoT]
-    AHORRO --> GD[Room: guardian_aporte y guardian_memoria]
-    NOT --> NB[Room: notificacion_recibida]
-    NAV --> PRES
-    NAV --> DOM
-    NAV --> MPRES
-    PRES --> DOM
-    DAT -. implementa .-> DOM
-    MPRES --> MDOM
-    MDAT -. implementa .-> MDOM
-    PRES --> SPRES
-    SPRES --> SDOM
-    SPRES --> DOM
-    SDAT -. implementa .-> SDOM
+    NAV --> AGUA
+    NAV --> AHO
+    NAV --> INFO
     DI --> DB
-    DI --> DAT
-    DI --> MDAT
-    DI --> SDAT
+    SEN --> DEP
+    WID --> SEN
+    WID --> DEP
+    NOT --> DEP
+    NOT --> SEN
+    NOT --> CORTES
+    NOT --> AHORRO
+    LIGA --> DEP
+    LIGA --> EPS
+    LIGA --> AHORRO
+    MAPA --> DEP
+    MAPA --> LIGA
+    FAM --> DEP
+    AHORRO --> FAM
+    AHORRO --> SEN
+    SEN --> FAM
     BIEN --> DATA
   end
 ```
+
+Las flechas indican qué paquete usa a otro. Las dependencias entre funcionalidades se hacen siempre a través de las interfaces del dominio (por ejemplo, `DepositoRepository` o `SensorRepository`), nunca a través de las clases de datos.
 
 ### 3.2.2. Diagramas de secuencia — vista de diseño
 
@@ -235,15 +276,17 @@ flowchart TB
 
 ##### 1.1. Inicio de la aplicación y elección de la primera pantalla
 
+**Figura 4.** Secuencia de inicio de la aplicación
+
 ```mermaid
 sequenceDiagram
     actor U as Usuario
     participant APP as AguardApplication
     participant DI as AppModule
     participant DB as AguardAppDatabase
+    participant WM as WorkManager
     participant MA as MainActivity / App
     participant IVM as InicioViewModel
-    participant R as DepositoRepository
     participant NAV as AppNavHost
     U->>APP: Abre la aplicación
     APP->>DI: iniciarAplicacion(context)
@@ -252,22 +295,25 @@ sequenceDiagram
     alt Primera vez
         DI->>DB: guardar(UsuarioEntity(nuevoUuid()))
     end
-    DI-->>APP: Koin iniciado con el usuarioId
+    DI-->>APP: Koin iniciado con los diez módulos
+    APP->>WM: programarRevisionNotificaciones() cada 30 min
     APP->>MA: onCreate() → setContent { App() }
     MA->>IVM: crea y observa uiState
     IVM->>DB: usuarioDao().observarBienvenidaCompletada().first()
-    IVM->>R: observarPerfil().first()
+    IVM->>DB: perfil del hogar
     alt Bienvenida pendiente
         IVM-->>NAV: rutaInicial = bienvenida
     else Hogar sin configurar
         IVM-->>NAV: rutaInicial = configurar_hogar
     else Todo listo
-        IVM-->>NAV: rutaInicial = mi_deposito
+        IVM-->>NAV: rutaInicial = inicio
     end
-    MA->>NAV: AppNavHost(rutaInicial, hayConfiguracion)
+    MA->>NAV: AppNavHost(rutaInicial)
 ```
 
 ##### 1.2. Aceptar y empezar
+
+**Figura 5.** Secuencia de aceptación de la bienvenida
 
 ```mermaid
 sequenceDiagram
@@ -292,6 +338,8 @@ sequenceDiagram
 #### Módulo 2: Depósito
 
 ##### 2.1. Configuración del hogar
+
+**Figura 6.** Secuencia de configuración del hogar
 
 ```mermaid
 sequenceDiagram
@@ -319,10 +367,12 @@ sequenceDiagram
     DAO-->>R: OK
     R-->>VM: Result.success
     VM-->>S: guardado = true
-    S-->>U: Navega a Mi depósito (o vuelve atrás si estaba editando)
+    S-->>U: Navega a Inicio (o vuelve atrás si estaba editando)
 ```
 
 ##### 2.2. Registro de un llenado (completo o parcial)
+
+**Figura 7.** Secuencia de registro de un llenado
 
 ```mermaid
 sequenceDiagram
@@ -343,10 +393,12 @@ sequenceDiagram
     DAO-->>R: OK
     R-->>VM: Result.success
     VM-->>S: guardado = true
-    S-->>U: popBackStack() a Mi depósito
+    S-->>U: popBackStack() a la pantalla anterior
 ```
 
 ##### 2.3. Monitoreo reactivo del depósito
+
+**Figura 8.** Secuencia del monitoreo reactivo del depósito
 
 ```mermaid
 sequenceDiagram
@@ -375,6 +427,8 @@ sequenceDiagram
 ```
 
 ##### 2.4. Declaración de "me quedé sin agua"
+
+**Figura 9.** Secuencia de la declaración de "me quedé sin agua"
 
 ```mermaid
 sequenceDiagram
@@ -412,6 +466,8 @@ sequenceDiagram
 
 ##### 2.5. Qué recortar
 
+**Figura 10.** Secuencia de qué recortar
+
 ```mermaid
 sequenceDiagram
     actor U as Usuario
@@ -437,6 +493,8 @@ sequenceDiagram
 ```
 
 ##### 2.6. Avisos
+
+**Figura 11.** Secuencia de los avisos del depósito
 
 ```mermaid
 sequenceDiagram
@@ -478,69 +536,316 @@ sequenceDiagram
 
 ##### 3.1. Consulta del mapa de cisternas
 
+**Figura 12.** Secuencia de la consulta del mapa de cisternas
+
 ```mermaid
 sequenceDiagram
     actor U as Usuario
-    participant HOME as InicioScreen
-    participant NAV as AppNavHost
     participant S as MapaScreen
     participant VM as MapaViewModel
-    participant R as MapaRepositoryImpl
+    participant MR as MapaRepositoryImpl
+    participant SB as Supabase
+    participant CL as CopiaCisternasLocal
+    participant DR as DistritosRepositoryImpl
+    participant RR as RankingRepository
     participant GM as Google Maps
-    U->>HOME: Abre Mapa desde Inicio
-    HOME->>NAV: navigate(mapa)
-    NAV->>S: MapaScreen(koinViewModel())
+    U->>S: Abre Mapa desde Inicio
     S->>VM: collectAsStateWithLifecycle()
-    VM->>R: obtenerPuntosCisterna() y centroDelMapa()
-    R-->>VM: Puntos de prueba de Tacna y el centro del mapa
-    VM-->>S: MapaUiState(puntos, centro)
+    VM->>MR: obtenerPuntosCisterna()
+    MR->>SB: GET rest/v1/punto_cisterna
+    alt Hay conexión
+        SB-->>MR: Puntos con horario y estado
+        MR->>CL: guardar(copia)
+    else Sin conexión
+        MR->>CL: leer()
+        CL-->>MR: Última copia guardada
+    end
+    MR-->>VM: Puntos de cisterna
+    VM->>DR: obtenerDistritos()
+    DR-->>VM: Límites de los distritos (GeoJSON del teléfono)
+    VM->>RR: ranking(mes) para colorear los distritos
+    VM-->>S: MapaUiState(puntos, distritos, centro)
     alt Permiso de ubicación pendiente
         S->>U: Pide el permiso de ubicación
         U-->>S: Lo concede o lo niega
+        S->>VM: onPermisoDeUbicacion(concedido)
+        VM->>VM: BuscarCisternasCercanas
     end
-    S->>GM: GoogleMap(cámara en Tacna, mi ubicación si hay permiso)
-    GM-->>S: Calles de Tacna (internet)
-    S-->>U: Un marcador por punto, con el color de su estado
-    U->>S: Toca un marcador
-    S-->>U: Nombre, horario y estado del punto
+    S->>GM: GoogleMap(cámara en Tacna, marcadores y capa de distritos)
+    S-->>U: Mapa con las cisternas y el panel de la lista
+    U->>S: Toca un distrito
+    S->>VM: onTocarDistrito(punto)
+    VM-->>S: Tarjeta del distrito con su puesto y los reportes recientes
+```
+
+##### 3.2. Reporte del estado del agua
+
+**Figura 13.** Secuencia del envío de un reporte de vecinos
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant S as MapaScreen
+    participant VM as MapaViewModel
+    participant RP as ReportesRepositoryImpl
+    participant SB as Supabase (RPC)
+    U->>S: Toca "Reportar"
+    S->>VM: onAbrirReporte()
+    U->>S: Elige el tipo y el distrito o la cisterna
+    S->>VM: onElegirTipoReporte(tipo) / onElegirDistritoDelReporte(ubigeo) / onElegirCisternaDelReporte(id)
+    U->>S: Toca "Enviar"
+    S->>VM: onEnviarReporte()
+    VM->>RP: enviar(tipo, ubigeo, puntoId)
+    RP->>SB: rpc/enviar_reporte (token anónimo, sin ubicación)
+    SB-->>RP: OK o límite de reportes
+    RP-->>VM: Result
+    VM->>RP: recientes()
+    RP->>SB: rpc/reportes_recientes
+    SB-->>RP: Reportes de las últimas horas
+    VM-->>S: Reporte enviado y avisos de vecinos actualizados
 ```
 
 #### Módulo 4: Sensor del tanque
 
 ##### 4.1. Lectura del sensor y actualización del nivel
 
+**Figura 14.** Secuencia de la lectura del sensor del tanque
+
 ```mermaid
 sequenceDiagram
     participant ESP as ESP32 + HC-SR04
-    participant TS as Firebase
-    participant DS as DepositoScreen
+    participant NUBE as Firebase o ThingSpeak
     participant TSE as TarjetaSensor
     participant VM as SensorViewModel
+    participant BLE as SensorBluetoothBle
     participant SR as SensorRepositoryImpl
-    participant API as SensorTanqueApi (HTTP directo)
+    participant LDB as sensor.db
     participant R as DepositoRepository
-    loop Cada 20 s
-        ESP->>TS: GET /update (field1 = %, field2 = cm)
-    end
-    DS->>TSE: TarjetaSensor() (solo si el canal está configurado)
-    TSE->>VM: collectAsStateWithLifecycle()
-    loop Cada 20 s mientras la pantalla está visible
-        VM->>SR: ultimaLectura()
-        SR->>API: ultimaLectura()
-        API->>TS: GET channels/3575152/feeds/last.json?api_key=…
-        TS-->>API: created_at, field1, field2
-        API-->>SR: LecturaSensor (o null si no hay datos)
-        SR-->>VM: Result(LecturaSensor) o el motivo del error
-        VM->>R: observarDeposito().first()
-        alt La lectura es más reciente que el último nivel
-            VM->>R: registrarLlenado(momento de la lectura, litros medidos)
-            R-->>VM: Result.success
+    alt Fuente Bluetooth (predeterminada)
+        TSE->>VM: onConectarBluetooth()
+        VM->>BLE: conectar()
+        BLE->>ESP: Busca el servicio BLE durante 15 s y se suscribe
+        loop Cada aviso del ESP32
+            ESP-->>BLE: texto porcentaje#59;distanciaCm
+            BLE-->>VM: LecturaSensor con la hora del teléfono
+            VM->>SR: guardarLectura(lectura)
+            SR->>LDB: guarda la última lectura
         end
-        VM-->>TSE: SensorUiState(%, litros, antigüedad, error)
+    else Fuente internet
+        ESP->>NUBE: Publica cada medición
+        loop Cada 20 s mientras Mi depósito está visible
+            VM->>SR: actualizarDesdeApi()
+            SR->>NUBE: GET tanque/ultima.json (o el canal del hogar)
+            NUBE-->>SR: porcentaje, distancia y hora
+            SR->>LDB: guarda la última lectura
+            SR-->>VM: Result(LecturaSensor) o el motivo del error
+        end
+    end
+    VM->>R: observarDeposito().first()
+    alt La lectura es más reciente que el último nivel
+        VM->>R: registrarLlenado(hora de la lectura, litros medidos)
+        R-->>VM: Result.success
+    end
+    VM-->>TSE: SensorUiState(%, litros, antigüedad, conexión, error)
+```
+
+#### Módulo 5: Liga del Agua
+
+##### 5.1. Envío del resumen semanal y consulta del ranking
+
+**Figura 15.** Secuencia del envío del resumen semanal y del ranking de la Liga
+
+```mermaid
+sequenceDiagram
+    actor U as Jefe de hogar
+    participant S as LigaScreen
+    participant VM as RankingLigaViewModel
+    participant RH as ResumenDelHogar
+    participant CP as CalcularPuntaje
+    participant RR as RankingRepository
+    participant SB as Supabase (RPC)
+    U->>S: Abre "Ranking", elige su distrito y acepta participar
+    S->>VM: onElegirDistrito(ubigeo) y onParticipar()
+    VM->>VM: actualizar()
+    VM->>RH: observar().first()
+    RH->>CP: resumen(marcas, llenados, días con retos, habitantes, hoy, base del recibo)
+    CP-->>RH: ResumenSemanal con PuntajeHogar
+    RH-->>VM: DatosDelHogar (resumen y si está verificado)
+    VM->>RR: enviar(EnvioSemanal: código anónimo, distrito, litros, puntaje)
+    RR->>SB: rpc/enviar_resumen
+    SB-->>RR: OK
+    VM->>RR: ranking(mesDeLaLiga(hoy))
+    RR->>SB: rpc/ranking_mes
+    SB-->>RR: PosicionDistrito (mediana y hogares)
+    RR-->>VM: Posiciones del mes
+    VM->>VM: armarRanking() y duelosDelMes()
+    VM-->>S: Ranking con medallas, "Tu distrito" y duelos
+```
+
+#### Módulo 6: Recibos EPS
+
+##### 6.1. Actualización del último recibo
+
+**Figura 16.** Secuencia de la actualización del último recibo de EPS
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant S as RecibosEpsScreen
+    participant VM as EpsViewModel
+    participant CE as ConsultaEpsPortal
+    participant AS as AlmacenSesionEps
+    participant CP as ClientePortalEps
+    participant EPS as Oficina virtual EPS
+    participant LP as LectorPdfEps
+    participant RL as RecibosLocales
+    U->>S: Toca "Actualizar último recibo"
+    S->>VM: actualizar()
+    VM->>CE: actualizar()
+    CE->>AS: leer sesión (cifrada con Android Keystore)
+    alt Sin sesión o sesión vencida
+        CE-->>VM: ErrorEps de sesión
+        VM-->>S: Formulario con el usuario recordado
+        U->>S: Escribe la clave
+        S->>VM: vincular(usuario, clave)
+        VM->>CE: vincular(usuario, clave)
+        CE->>CP: inicia sesión (HTTP solo a ese host)
+        CP->>EPS: formulario de acceso
+        EPS-->>CP: cookies de sesión
+        CE->>AS: guarda cookies y usuario (sin la clave)
+    end
+    CE->>CP: abre el recibo del último mes
+    CP->>EPS: CargarRecibo / MostrarRecibo
+    EPS-->>CP: PDF del recibo
+    CE->>LP: leer(pdf)
+    LP->>LP: texto digital con PDFBox o reconocimiento con ML Kit
+    LP-->>CE: extraerReciboEps(): mes, m³, cargo, deuda y total
+    CE-->>VM: ReciboEps
+    VM->>RL: guardar en el historial por mes
+    VM-->>S: Recibo, evolución y meta mensual
+```
+
+#### Módulo 7: Notificaciones y widget
+
+##### 7.1. Revisión periódica y widget del tanque
+
+**Figura 17.** Secuencia de la revisión periódica de notificaciones
+
+```mermaid
+sequenceDiagram
+    participant WM as WorkManager
+    participant W as RevisarNotificacionesWorker
+    participant RN as RevisarNotificaciones
+    participant F as FuentesNotificacionesImpl
+    participant EV as evaluarNotificaciones
+    participant N as NotificadorAndroid
+    participant B as BandejaNotificacionesRoom
+    loop Cada 30 min, aunque la app esté cerrada
+        WM->>W: doWork()
+        W->>RN: invoke()
+        RN->>F: nivelActual() y avisoMasReciente()
+        F-->>RN: Porcentaje del tanque y último aviso de EPS
+        RN->>F: racha(hoy) y horaLlenado()
+        RN->>EV: estado guardado + datos nuevos
+        EV-->>RN: Notificaciones que corresponden (sin repetir)
+        RN->>N: mostrar(notificacion)
+        RN->>B: guardar(notificacion, recibidaEn)
+    end
+    Note over W,RN: Al cambiar Mi depósito se llama a soloNivelDelDeposito() sin usar internet
+```
+
+El widget sigue un flujo más corto: cada hora, o al tocarlo, `NivelTanqueWidget` pide a `ObtenerEstadoTanque` el porcentaje, los litros, la capacidad y si el sensor envió una lectura en los últimos 10 minutos, y dibuja el tanque con Jetpack Glance. Primero intenta una lectura nueva del sensor (`actualizarDesdeApi()`); si no la obtiene, usa la última lectura guardada en `sensor.db`, y la capacidad sale del perfil del hogar en Room.
+
+#### Módulo 8: Avisos EPS
+
+##### 8.1. Consulta de avisos de agua y saneamiento
+
+**Figura 18.** Secuencia de la consulta de Avisos EPS
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant S as CortesScreen
+    participant VM as CortesViewModel
+    participant PC as PreferenciasCortes
+    participant CR as CortesRepositoryImpl
+    participant API as API de avisos (FastAPI)
+    participant BD as SQLite del servidor
+    U->>S: Abre Avisos EPS desde Inicio
+    S->>VM: collectAsStateWithLifecycle()
+    VM->>PC: sector elegido
+    VM->>CR: obtenerAvisos(filtros, desde = 0)
+    CR->>API: GET avisos?ambito=provincia-tacna&sector&tipo&periodo
+    API->>BD: consulta paginada
+    BD-->>API: Comunicados
+    API-->>CR: Lista de avisos
+    CR-->>VM: List<CorteAgua>
+    VM-->>S: Avisos con su sector, tipo y fecha
+    U->>S: Cambia un filtro o llega al final de la lista
+    S->>VM: filtros nuevos o página siguiente
+    VM->>CR: obtenerAvisos(filtros, desde)
+```
+
+#### Módulo 9: Mi familia y Guardián del Agua
+
+##### 9.1. Unirse a una familia y sincronizar el tanque
+
+**Figura 19.** Secuencia de unión a una familia y sincronización
+
+```mermaid
+sequenceDiagram
+    actor I as Integrante de la familia
+    participant S as Pantalla Mi familia
+    participant VM as FamiliaViewModel
+    participant FR as FamiliaRepositoryImpl
+    participant PF as PreferenciasFamilia
+    participant SB as Supabase (RPC)
+    participant DAO as FamiliaDao
+    I->>S: Escanea el QR o escribe el código y su apodo
+    S->>VM: onCodigoEscaneado(texto) / onApodo(texto)
+    S->>VM: unirse()
+    VM->>FR: unirse(codigo, apodo)
+    FR->>SB: rpc/familia_unirse
+    SB-->>FR: secreto del hogar y miembro
+    FR->>PF: guarda secreto, miembro y apodo
+    VM->>FR: sincronizar()
+    FR->>DAO: eventos locales (llenados y "me quedé sin agua")
+    FR->>SB: rpc/familia_sincronizar(eventos, perfil)
+    SB-->>FR: eventos y perfil de los demás teléfonos
+    FR->>DAO: aplica los cambios en el depósito
+    FR-->>VM: EstadoSincronizacion
+    VM-->>S: Miembros y última sincronización
+```
+
+##### 9.2. Completar una misión del Guardián del Agua
+
+**Figura 20.** Secuencia de una misión del Guardián del Agua
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant S as AhorroScreen
+    participant VM as AhorroViewModel
+    participant GR as GuardianRepository
+    participant DAO as GuardianDao
+    participant SB as Supabase (RPC)
+    U->>S: Abre una misión y la marca como cumplida
+    S->>VM: cambia la misión
+    VM->>GR: cambiar(hogar, mision, fecha, activo, evidencia)
+    GR->>DAO: guarda el movimiento y el aporte (pendiente)
+    DAO-->>VM: Flow con XP, racha, nivel y etapa de la represa
+    VM-->>S: Anillo de XP, racha y represa actualizados
+    opt El hogar está en una familia
+        VM->>GR: sincronizar(hogar)
+        GR->>SB: rpc/guardian_tablero(aportes pendientes)
+        SB-->>GR: aportes de todos y etapa compartida
+        GR->>DAO: confirma los aportes
     end
 ```
 
 ### 3.2.3. Diagrama de colaboración
+
+**Figura 21.** Diagrama de colaboración de Mi depósito
 
 ```mermaid
 flowchart TB
@@ -551,21 +856,27 @@ flowchart TB
     CD[CalcularDeficit]
     CR[CalcularRecortes]
     ROOM[(Room / SQLite)]
+    SVM[SensorViewModel]
+    W[RevisarNotificacionesWorker]
 
-    S -- observa uiState --> VM
-    VM -- observarPerfil / observarDeposito / observarPlanRecortes --> R
-    R -- consulta Flow --> ROOM
-    ROOM -- perfil, llenados, novedades, plan --> R
-    R -- arma el depósito --> AD
-    VM -- próximo llenado --> CD
-    VM -- déficit con recortes --> CR
-    CR -- litrosQueFaltan --> CD
-    VM -- DepositoUiState --> S
+    S -- 1: observa uiState --> VM
+    VM -- 2: observarPerfil / observarDeposito / observarPlanRecortes --> R
+    R -- 3: consulta Flow --> ROOM
+    ROOM -- 4: perfil, llenados, novedades, plan --> R
+    R -- 5: arma el depósito --> AD
+    VM -- 6: próximo llenado --> CD
+    VM -- 7: déficit con recortes --> CR
+    CR -- 8: litrosQueFaltan --> CD
+    VM -- 9: DepositoUiState --> S
+    SVM -- 10: registrarLlenado con la lectura --> R
+    R -- 11: cambio en el depósito --> W
 ```
 
 ### 3.2.4. Diagrama de objetos
 
 Ejemplo de un hogar con un tanque de 1 100 L, 4 personas, 2 duchas por día y lavadora, que llenó a las 5:10 a.m. Sin historial, el consumo sale de los hábitos: (4 × (60 + 2 × 30) + 100) / 12 = 48,3 L/h. A las 2:00 p.m. quedan 1 100 − 48,3 × 8,83 ≈ 673 L, y el tanque se agota a las 3:56 a.m. del día siguiente; como el agua vuelve a las 5:00 a.m., el déficit es de 48,3 × 15 − 673 ≈ 52 L.
+
+**Figura 22.** Diagrama de objetos de un hogar de ejemplo
 
 ```mermaid
 classDiagram
@@ -590,12 +901,20 @@ classDiagram
       nivelEn(14:00) = 673 L
       agotamientoProyectado = 2026-10-03T03:56
     }
+    class lecturaSensor {
+      porcentaje = 61.2
+      distanciaCm = 44.0
+      litros = 673 L
+    }
     perfilCasa --> habitosCasa
     depositoHoy --> llenadoHoy
     perfilCasa ..> depositoHoy
+    lecturaSensor ..> llenadoHoy : se registra como nivel
 ```
 
 ### 3.2.5. Diagrama de clases
+
+**Figura 23.** Diagrama de clases del depósito, el mapa y el sensor
 
 ```mermaid
 classDiagram
@@ -618,10 +937,8 @@ classDiagram
     class ArmarDeposito
     class DeclararSinAgua
     class EstimarConsumo {
-      +consumo()
       +porHabitos()
       +litrosPorHabitanteDia()
-      +intervalosEntreLlenados()
     }
     class CalcularDeficit {
       +proximoLlenado()
@@ -629,69 +946,175 @@ classDiagram
     }
     class CalcularRecortes {
       +evaluar()
-      +sugerir()
       +nuevoPlan()
     }
     class DepositoViewModel
-    class ConfiguracionViewModel
-    class RegistrarLlenadoViewModel
-    class QueRecortarViewModel
-    class SinAguaViewModel
-    class AvisosViewModel
     class MapaRepository {
       <<interface>>
       +centroDelMapa() Coordenada
       +obtenerPuntosCisterna() List~PuntoCisterna~
     }
+    class ReportesRepository {
+      <<interface>>
+      +recientes() Result
+      +enviar(tipo, ubigeo, puntoId) Result
+    }
     class MapaRepositoryImpl
+    class ReportesRepositoryImpl
     class MapaViewModel
     class SensorRepository {
       <<interface>>
-      +ultimaLectura() Result~LecturaSensor~
+      +observarUltimaLectura() Flow~LecturaSensor?~
+      +actualizarDesdeApi() Result~LecturaSensor~
+      +lecturasEntre(desde, hasta) Result
+      +guardarLectura(lectura)
+    }
+    class SensorBluetooth {
+      <<interface>>
+      +conexion StateFlow
+      +lecturas Flow~LecturaSensor~
+      +conectar()
+      +desconectar()
     }
     class SensorRepositoryImpl
-    class SensorTanqueApi {
-      +ultimaLectura() LecturaSensor?
-      +historial(desde, hasta) List~LecturaSensor~
-    }
+    class SensorBluetoothBle
+    class SensorTanqueApi
+    class ThingSpeakApi
+    class CanalHogar
     class SensorViewModel {
+      +onConectarBluetooth()
       +onUsarMedicion()
     }
+    class detectarFuga {
+      <<función>>
+    }
+    class FugaViewModel
 
     DepositoRepositoryImpl ..|> DepositoRepository
     DepositoRepositoryImpl --> DepositoDao
     DepositoRepositoryImpl --> ArmarDeposito
     DepositoRepositoryImpl --> DeclararSinAgua
-    DepositoRepositoryImpl --> EstimarConsumo
     ArmarDeposito --> EstimarConsumo
     DeclararSinAgua --> EstimarConsumo
     DepositoViewModel --> DepositoRepository
-    DepositoViewModel --> CalcularDeficit
-    ConfiguracionViewModel --> DepositoRepository
-    ConfiguracionViewModel --> EstimarConsumo
-    RegistrarLlenadoViewModel --> DepositoRepository
-    QueRecortarViewModel --> CalcularRecortes
-    QueRecortarViewModel --> DepositoRepository
-    QueRecortarViewModel --> CalcularDeficit
     DepositoViewModel --> CalcularRecortes
     CalcularRecortes --> CalcularDeficit
-    SinAguaViewModel --> DepositoRepository
-    AvisosViewModel --> DepositoRepository
-    AvisosViewModel --> CalcularDeficit
-    AvisosViewModel --> CalcularRecortes
     MapaRepositoryImpl ..|> MapaRepository
+    ReportesRepositoryImpl ..|> ReportesRepository
     MapaViewModel --> MapaRepository
+    MapaViewModel --> ReportesRepository
+    MapaViewModel --> DepositoRepository
     SensorRepositoryImpl ..|> SensorRepository
+    SensorBluetoothBle ..|> SensorBluetooth
     SensorRepositoryImpl --> SensorTanqueApi
+    SensorRepositoryImpl --> ThingSpeakApi
+    SensorRepositoryImpl --> CanalHogar
     SensorViewModel --> SensorRepository
+    SensorViewModel --> SensorBluetooth
     SensorViewModel --> DepositoRepository
+    FugaViewModel --> SensorRepository
+    FugaViewModel --> DepositoRepository
+    FugaViewModel ..> detectarFuga
+```
+
+**Figura 24.** Diagrama de clases de los módulos complementarios
+
+```mermaid
+classDiagram
+    class LigaRepository {
+      <<interface>>
+      +observarMarcas() Flow
+      +guardarMarca(marca)
+    }
+    class RankingRepository {
+      <<interface>>
+      +enviar(envio) Result
+      +ranking(mes) Result
+      +borrarMisDatos(token) Result
+    }
+    class ResumenDelHogar
+    class CalcularPuntaje
+    class RankingLigaViewModel
+    class LigaViewModel
+    class ConsultaEps {
+      <<interface>>
+      +vincular(usuario, clave)
+      +actualizar() ReciboEps
+      +consultarHistorial() List
+      +descargarUltimoPdf() ByteArray
+      +desvincular()
+    }
+    class ConsultaEpsPortal
+    class RecibosLocales
+    class EpsViewModel
+    class CortesRepository {
+      <<interface>>
+      +obtenerAvisos(filtros, desde) List
+    }
+    class CortesViewModel
+    class FamiliaRepository {
+      <<interface>>
+      +crear(apodo) Result
+      +unirse(codigo, apodo) Result
+      +invitar() Result
+      +sincronizar() Result
+      +salir() Result
+      +reiniciar() Result
+    }
+    class FamiliaViewModel
+    class GuardianRepository {
+      +preparar(hogar)
+      +cambiar(hogar, mision, fecha, activo, evidencia)
+      +sincronizar(hogar)
+    }
+    class AhorroViewModel
+    class RevisarNotificaciones
+    class FuentesNotificaciones {
+      <<interface>>
+    }
+    class Notificador {
+      <<interface>>
+    }
+    class BandejaNotificaciones {
+      <<interface>>
+    }
+    class ObtenerEstadoTanque
+    class RepresasRepository {
+      <<interface>>
+      +presas Flow
+      +actualizar() Boolean
+    }
+    class RepresasViewModel
+
+    RankingLigaViewModel --> ResumenDelHogar
+    RankingLigaViewModel --> RankingRepository
+    ResumenDelHogar --> LigaRepository
+    ResumenDelHogar --> CalcularPuntaje
+    ResumenDelHogar --> RecibosLocales
+    LigaViewModel --> LigaRepository
+    ConsultaEpsPortal ..|> ConsultaEps
+    EpsViewModel --> ConsultaEps
+    EpsViewModel --> RecibosLocales
+    CortesViewModel --> CortesRepository
+    FamiliaViewModel --> FamiliaRepository
+    AhorroViewModel --> GuardianRepository
+    RevisarNotificaciones --> FuentesNotificaciones
+    RevisarNotificaciones --> Notificador
+    RevisarNotificaciones --> BandejaNotificaciones
+    RepresasViewModel --> RepresasRepository
 ```
 
 ### 3.2.6. Diagrama de base de datos
 
-Base de datos local `aguardapp.db` (Room, versión 3). De la versión 2 a la 3 se agregó la tabla `plan_recortes` con una migración automática (`AutoMigration`), que conserva los datos existentes. Si falta la migración de alguna versión (por ejemplo, de la 1 a la 2), Room borra la base anterior y crea la nueva (`fallbackToDestructiveMigration`). Los esquemas de cada versión se exportan en `app/schemas/`.
+La aplicación usa tres bases locales SQLite administradas con Room:
 
-Las relaciones del diagrama son lógicas: todas las tablas guardan el `usuarioId`, pero no se declaran claves foráneas. Las fechas y horas se guardan como texto ISO; `plan_recortes.recortes` guarda los nombres de las recomendaciones elegidas separados por comas, y los dos consumos de `perfil_hogar` admiten nulo. Los avisos no tienen tabla, porque se calculan a partir del depósito. El mapa y el sensor tampoco agregan tablas: los puntos de cisterna vienen del repositorio del mapa, y cada lectura nueva del sensor se guarda en `evento_llenado` con los litros medidos.
+- **`aguardapp.db` (versión 6):** la base principal, con nueve tablas. Cada versión agregó tablas con `AutoMigration`, que conserva los datos: la 3 agregó `plan_recortes`, la 4 agregó `presa`, la 5 agregó `guardian_aporte` y `guardian_memoria` (e importó los retos históricos de las preferencias antiguas) y la 6 agregó `notificacion_recibida`. Los esquemas de cada versión se exportan en `app/schemas/`.
+- **`liga.db` (versión 1):** guarda las marcas de nivel que el usuario toma en "Mi tanque" de la Liga del Agua.
+- **`sensor.db` (versión 1):** guarda la última lectura del sensor, una por canal, para mostrarla sin conexión, en el widget y en las notificaciones.
+
+Las relaciones del diagrama son lógicas: las tablas del depósito guardan el `usuarioId` y las del Guardián el `hogar`, pero no se declaran claves foráneas. Las fechas y horas se guardan como texto ISO. Los avisos del depósito no tienen tabla, porque se calculan a partir del depósito. Otros datos pequeños se guardan en `SharedPreferences`: la copia de los puntos de cisterna, las preferencias de la Liga y su token anónimo, el historial de recibos de EPS, el sector de Avisos EPS, el estado de las notificaciones, la familia y el canal del sensor del hogar.
+
+**Figura 25.** Modelo de datos de `aguardapp.db` (versión 6)
 
 ```mermaid
 erDiagram
@@ -699,6 +1122,8 @@ erDiagram
     USUARIO ||--o{ EVENTO_LLENADO : registra
     USUARIO ||--o{ NOVEDAD_DEPOSITO : declara
     USUARIO ||--o| PLAN_RECORTES : planifica
+    USUARIO ||--o{ GUARDIAN_APORTE : aporta
+    USUARIO ||--o{ GUARDIAN_MEMORIA : recuerda
 
     USUARIO {
       string id PK
@@ -735,152 +1160,280 @@ erDiagram
       string hasta
       string recortes
     }
+    GUARDIAN_APORTE {
+      string hogar PK
+      string clave PK
+      string mision
+      string fecha
+      string autor
+      boolean mio
+      boolean activo
+      int revision
+      boolean pendiente
+    }
+    GUARDIAN_MEMORIA {
+      string hogar PK
+      string clave PK
+      string valor
+    }
+    PRESA {
+      string nombre PK
+      string distrito
+      string uso
+      double volumenHm3
+      double latitud
+      double longitud
+    }
+    NOTIFICACION_RECIBIDA {
+      long id PK
+      string tipo
+      string titulo
+      string mensaje
+      string recibidaEn
+      boolean leida
+    }
 ```
+
+**Figura 26.** Modelo de datos de `liga.db` y `sensor.db`
+
+```mermaid
+erDiagram
+    MARCA_NIVEL {
+      long id PK
+      string momento
+      double litros
+    }
+    LECTURA_SENSOR {
+      int id PK
+      double porcentaje
+      double distanciaCm
+      long medidaEnMillis
+    }
+```
+
+En Supabase, la base en la nube guarda solo datos anónimos: los puntos de cisterna (`punto_cisterna`), los resúmenes semanales de la Liga, los reportes de vecinos, las familias con sus eventos compartidos y los aportes del Guardián. La aplicación no lee esas tablas directamente (salvo los puntos de cisterna): llama a funciones RPC que validan cada envío.
 
 ## 3.3. Vista de implementación — desarrollo
 
 ### 3.3.1. Diagrama de arquitectura de software / paquetes
 
+**Figura 27.** Capas de la arquitectura MVVM + DDD
+
 ```mermaid
 flowchart LR
     subgraph P[Presentación - MVVM]
-      UI[Screens Jetpack Compose]
+      UI[Screens Jetpack Compose y widget Glance]
       VM[ViewModels + UiState]
     end
     subgraph DOM[Dominio - Kotlin puro]
       MOD[model]
-      REPI[repository: interfaz]
+      REPI[repository: interfaces]
       UC[usecase]
     end
     subgraph D[Datos]
-      IMPL[DepositoRepositoryImpl]
+      IMPL[RepositoryImpl de cada feature]
       MAP[mapper]
-      ROOM[local: Room DAO y entidades]
-      MIMPL[MapaRepositoryImpl: puntos de prueba]
-      SIMPL[SensorRepositoryImpl]
-      API[remote: SensorTanqueApi con HttpURLConnection]
+      ROOM[local: Room DAO, entidades y SharedPreferences]
+      REM[remote: Retrofit, HttpURLConnection y jsoup]
+      BLE[bluetooth: SensorBluetoothBle]
+      WRK[WorkManager: RevisarNotificacionesWorker]
     end
 
     UI --> VM
     VM --> UC
     VM --> REPI
     IMPL -. implementa .-> REPI
-    MIMPL -. implementa .-> REPI
-    SIMPL -. implementa .-> REPI
-    IMPL --> UC
     IMPL --> MAP
     IMPL --> ROOM
-    SIMPL --> API
+    IMPL --> REM
+    IMPL --> BLE
+    WRK --> UC
     UC --> MOD
 ```
 
-Estructura de carpetas del código:
+**Figura 28.** Estructura de carpetas del código
 
 ```
 app/src/main/java/com/example/aguardapp/
 ├── AguardApplication.kt · MainActivity.kt · App.kt
 ├── core/
-│   ├── data/Usuario.kt            (entidad y DAO del usuario local)
-│   ├── db/AguardAppDatabase.kt    (Room)
-│   ├── di/AppModule.kt            (Koin: moduloApp, moduloRed y moduloViewModels)
-│   ├── navigation/                (Rutas, AppNavHost, InicioScreen, InicioViewModel)
-│   ├── ui/theme/                  (colores, tema, tipografía, barra de estado)
-│   ├── ui/componentes/            (tonos, iconos de color, accesos en cuadrícula y en fila, sombra suave y animaciones al presionar)
-│   └── util/Reloj.kt              (hora actual y UUID)
+│   ├── data/Usuario.kt          (entidad y DAO del usuario local)
+│   ├── db/AguardAppDatabase.kt  (Room, versión 6)
+│   ├── di/                      (AppModule y ModuloCortes, ModuloFamilia, ModuloLiga,
+│   │                             ModuloNotificaciones, ModuloRecibos, ModuloReportes,
+│   │                             ModuloWidget)
+│   ├── navigation/              (Rutas, AppNavHost, InicioScreen, InicioViewModel)
+│   ├── ui/theme/                (colores, tema, tipografía, barra de estado)
+│   ├── ui/componentes/          (cabeceras, mosaicos, filas de acceso y animaciones)
+│   └── util/Reloj.kt            (hora actual y UUID)
 └── feature/
-    ├── bienvenida/presentation/   (BienvenidaScreen, BienvenidaViewModel)
-    ├── deposito/
-    │   ├── domain/   model/ · repository/ · usecase/
-    │   ├── data/     DepositoRepositoryImpl · local/ · mapper/
-    │   └── presentation/  *Screen + *ViewModel · FormatoDeposito · componentes/ (Comunes, ControlesConfiguracion, Tanque)
-    ├── mapa/
-    │   ├── domain/   model/ (PuntoCisterna, Coordenada, EstadoCisterna) · repository/
-    │   ├── data/     MapaRepositoryImpl (puntos de prueba)
-    │   └── presentation/  MapaScreen · MapaViewModel
-    └── sensor/
-        ├── domain/   model/ (LecturaSensor, FuenteSensor, ConexionBluetooth) · repository/ (SensorRepository, SensorBluetooth, PreferenciaFuenteSensor) · usecase/ (RecibirLecturasBluetooth, DetectarFuga)
-        ├── data/     SensorRepositoryImpl · FuenteFijaSensor · remote/SensorTanqueApi · bluetooth/ (ProtocoloBluetooth, SensorBluetoothBle, PermisosBluetooth)
-        └── presentation/  TarjetaSensor (estado y botón Conectar por Bluetooth) · SensorViewModel
+    ├── bienvenida/      presentation/
+    ├── deposito/        domain/ (model, repository, usecase)
+    │                    data/ (local, mapper) · presentation/ (componentes)
+    ├── sensor/          domain/ (RecibirLecturasBluetooth, DetectarFuga)
+    │                    data/ (local: sensor.db · remote: SensorTanqueApi,
+    │                    ThingSpeakApi · bluetooth/ · CanalHogar)
+    │                    presentation/ (TarjetaSensor, SensorViewModel, FugaViewModel)
+    ├── mapa/            domain/ (model, repository, usecase)
+    │                    data/ (remote: Supabase · CopiaCisternas)
+    │                    presentation/ (MapaScreen, distritos, lista y reporte)
+    ├── liga/            domain/ (marcas, puntaje, ranking, duelos)
+    │                    data/ (local: liga.db · remote: SupabaseApi)
+    │                    presentation/ (LigaScreen, LigaViewModel, RankingLigaViewModel)
+    ├── eps/             domain/ (ConsultaEps, extracción y alineación de campos)
+    │                    data/ (ClientePortalEps, AlmacenSesionEps, LectorPdfEps,
+    │                    RecibosLocales)
+    │                    presentation/ (RecibosEpsScreen, TarjetaEps, VisorPdfEps)
+    ├── cortes/          domain/ · data/remote/ (API de avisos) · presentation/
+    ├── notificaciones/  domain/ (evaluarNotificaciones, RevisarNotificaciones)
+    │                    data/ (Worker, NotificadorAndroid, bandeja en Room)
+    ├── widget/          domain/ (ObtenerEstadoTanque) · presentation/ (Glance)
+    ├── familia/         domain/ · data/ (local: FamiliaDao · remote: FamiliaApi)
+    ├── ahorro/          domain/ (Guardian, ProgresoAhorro)
+    │                    data/ (GuardianRepository, GuardianDao)
+    │                    presentation/ (AhorroScreen, calendario, insignias, niveles)
+    └── represas/        domain/ · data/ (local: presa · remote: AnaApi)
 ```
 
-Los casos de uso se agrupan por tema: `CalcularDeposito.kt` contiene `ArmarDeposito`, `DeclararSinAgua` e `HistorialDeposito`; `EstimarConsumo.kt` contiene también `ParametrosConsumo`, con todas las constantes del cálculo; y `CalcularRecortes.kt` contiene `SituacionRecortes` y `RecorteSugerido`.
+Los casos de uso se agrupan por tema: `CalcularDeposito.kt` contiene `ArmarDeposito`, `DeclararSinAgua` e `HistorialDeposito`; `EstimarConsumo.kt` contiene también `ParametrosConsumo`, con todas las constantes del cálculo; y `CalcularRecortes.kt` contiene `SituacionRecortes` y `RecorteSugerido`. Ningún archivo concentra varias responsabilidades: las pantallas grandes se dividen en archivos de tarjetas y secciones.
 
 ### 3.3.2. Diagrama de arquitectura del sistema / componentes
+
+**Figura 29.** Diagrama de componentes
 
 ```mermaid
 flowchart LR
     subgraph DEVICE[Teléfono Android]
       subgraph APK[AguardApp]
         UI[Jetpack Compose + Navigation]
+        GL[Widget Glance]
         VM[ViewModels]
-        KOIN[Koin]
+        KOIN[Koin: 10 módulos]
         DOMAIN[Dominio]
         REPO[Repositorios]
         MAPS[Google Maps Compose]
         RETRO[Retrofit + Gson]
+        HTTP[HttpURLConnection]
+        JS[jsoup + PDFBox + ML Kit]
+        BLEC[Bluetooth LE]
+        WMG[WorkManager]
       end
-      LOCAL[(SQLite: aguardapp.db)]
+      LOCAL[(SQLite: aguardapp.db, liga.db, sensor.db)]
+      PREF[(SharedPreferences y archivo cifrado)]
     end
-    GMAPS[(Servidores de Google Maps)]
-    TS[(Firebase: base de datos del sensor)]
+    ESP[ESP32 + HC-SR04]
+    GMAPS[(Google Maps)]
+    SB[(Supabase)]
+    FB[(Firebase / ThingSpeak)]
+    AV[(API de avisos FastAPI)]
+    EPS[(Oficina virtual EPS Tacna)]
+    ANA[(Servicio de presas de la ANA)]
 
     UI --> VM
+    GL --> DOMAIN
     UI --> MAPS
     VM --> DOMAIN
     VM --> REPO
+    WMG --> DOMAIN
     KOIN -. inyecta .-> REPO
     KOIN -. inyecta .-> VM
     REPO <--> LOCAL
+    REPO <--> PREF
     REPO --> RETRO
-    RETRO -- HTTPS --> TS
+    REPO --> HTTP
+    REPO --> JS
+    REPO --> BLEC
+    RETRO -- HTTPS --> SB
+    RETRO -- HTTPS --> AV
+    RETRO -- HTTPS --> ANA
+    HTTP -- HTTPS --> FB
+    JS -- HTTP solo a ese host --> EPS
+    BLEC -- BLE --> ESP
+    ESP -- WiFi --> FB
     MAPS -- HTTPS --> GMAPS
 ```
 
-> Además de Google Maps y Firebase, la aplicación incluye ranking opcional y un conector EPS en validación. EPS recibe las credenciales para el acceso HTTP, sin cifrado en tránsito; la contraseña no se guarda y el PDF se procesa localmente. La gestión del depósito permanece local.
+**Tabla 4.** Módulos de inyección de dependencias (Koin)
 
-**Inyección de dependencias:** Koin (`core/di/AppModule.kt`) se organiza en tres módulos. `moduloApp` registra el `Reloj`, el `UsuarioDao`, el `DepositoRepository` y el `MapaRepository`; `moduloRed` registra el `SensorRepository` con una `SensorTanqueApi`, que hace un GET directo a la URL del canal (con la clave de lectura incluida), y el cliente Retrofit de la ANA; y `moduloViewModels` registra todos los ViewModels, que cada pantalla obtiene con `koinViewModel()`. El tipo de llenado (completo o parcial) llega a `RegistrarLlenadoViewModel` con `parametersOf`. Antes de iniciar Koin, `iniciarAplicacion` crea la base de datos y el usuario local. Los casos de uso no tienen estado y cada ViewModel o el repositorio los crea directamente.
+| Módulo | Archivo | Registra |
+|---|---|---|
+| `moduloApp` | `AppModule.kt` | Reloj, `UsuarioDao`, `DepositoRepository`, `MapaRepository`, ubicación, distritos, `GuardianRepository` y DAO de presas |
+| `moduloRed` | `AppModule.kt` | `SensorRepository` (Firebase, ThingSpeak y `sensor.db`), `SensorBluetooth`, fuente del sensor, `CanalHogar`, fugas, cliente de la ANA y `RepresasRepository` |
+| `moduloViewModels` | `AppModule.kt` | ViewModels de Inicio, bienvenida, depósito, mapa, sensor, fugas, Ahorro y represas |
+| `moduloLiga` | `ModuloLiga.kt` | `liga.db`, `LigaRepository`, `ResumenDelHogar`, `RankingRepository` y ViewModels de la Liga |
+| `moduloRecibos` | `ModuloRecibos.kt` | `RecibosLocales`, lector de recibos por foto, `ConsultaEps` y ViewModels de recibos |
+| `moduloReportes` | `ModuloReportes.kt` | APIs de reportes y de cisternas de Supabase y `ReportesRepository` |
+| `moduloFamilia` | `ModuloFamilia.kt` | `FamiliaApi`, `FamiliaRepository` y `FamiliaViewModel` |
+| `moduloCortes` | `ModuloCortes.kt` | Preferencias de Avisos EPS, `CortesRepository` y `CortesViewModel` |
+| `moduloNotificaciones` | `ModuloNotificaciones.kt` | Estado, `Notificador`, bandeja en Room, fuentes, `RevisarNotificaciones` y ViewModels |
+| `moduloWidget` | `ModuloWidget.kt` | `ObtenerEstadoTanque` |
+
+**Inyección de dependencias:** antes de iniciar Koin, `iniciarAplicacion` crea la base de datos y el usuario local; después carga los diez módulos de la Tabla 4. Cada pantalla obtiene su ViewModel con `koinViewModel()`; el tipo de llenado (completo o parcial) llega a `RegistrarLlenadoViewModel` con `parametersOf`. El widget y el worker, que no tienen ViewModel, obtienen sus casos de uso directamente de Koin. Los casos de uso sin estado se crean dentro del ViewModel o del repositorio que los usa.
+
+**Recibos EPS:** el conector reproduce el acceso de la oficina virtual con jsoup, sin ejecutar JavaScript, y sigue las funciones `CargarRecibo` y `MostrarRecibo` hasta el PDF. El acceso HTTP se permite solo al host exacto `oficinavirtual.epstacna.com.pe`, incluidas sus redirecciones; la interfaz advierte que ese portal no cifra el tráfico. La contraseña no se guarda: las cookies y el usuario se cifran con AES/GCM y una clave de Android Keystore en `noBackupFilesDir`. Un `Mutex` serializa vincular, actualizar y desvincular. El PDF se lee en el teléfono con PDFBox (texto digital) o con ML Kit (imagen), `AlinearCamposEps` asocia cada cifra con su etiqueta y el archivo temporal se borra al terminar.
+
+**Avisos EPS:** la API de avisos es un servicio propio con FastAPI y SQLite. Un importador en Python, que se ejecuta como proceso aparte, reúne los comunicados de EPS Tacna, SUNASS, Facebook y Radio Uno; reconoce el texto de las imágenes con Tesseract y guarda los avisos con su sector, tipo y fecha.
+
+**Figura 30.** Componentes de la API de avisos
+
+```mermaid
+flowchart LR
+    Pantalla[Avisos EPS en Android] -->|Retrofit| API[FastAPI]
+    API -->|Consulta| Base[(SQLite)]
+    Fuentes[EPS Tacna, SUNASS, Facebook y Radio Uno] -->|Comunicados, RSS y CSV| Importador[Importador Python]
+    Importador -->|Texto de las imágenes| OCR[Tesseract]
+    Importador -->|Importa y actualiza| Base
+```
 
 ## 3.4. Vista de procesos
 
 ### 3.4.1. Diagrama de actividad del sistema
 
+**Figura 31.** Diagrama de actividad del sistema
+
 ```mermaid
 flowchart TD
     A([Inicio]) --> B[Iniciar Room y Koin; crear el usuario local si no existe]
-    B --> C{¿Bienvenida completada?}
+    B --> B2[Programar la revisión de notificaciones cada 30 min]
+    B2 --> C{¿Bienvenida completada?}
     C -- No --> D[Mostrar bienvenida]
     D --> E
     C -- Sí --> E{¿Hogar configurado?}
     E -- No --> F[Configurar hogar]
     F --> G
-    E -- Sí --> G[Mostrar Mi depósito]
-    G --> H[Leer perfil, llenados, novedades y plan de recortes desde Room]
+    E -- Sí --> G[Mostrar Inicio]
+    G --> K{¿Módulo elegido?}
+    K -- Mi depósito --> H[Leer perfil, llenados, novedades y plan desde Room]
     H --> I[Estimar consumo y calcular nivel, agotamiento y déficit]
     I --> J[Actualizar la interfaz]
-    J --> K{¿Acción del usuario?}
-    K -- Registrar llenado --> L[Guardar llenado]
-    K -- Sin agua --> M[Guardar novedad y nuevo consumo]
-    K -- Qué recortar --> N[Mostrar recomendaciones y guardar el plan marcado]
-    K -- Ver avisos --> O[Mostrar avisos: déficit, nivel bajo o sin llenado]
-    K -- Tarjeta Mapa --> P[Mostrar los puntos de cisterna en Google Maps]
-    K -- Editar hogar --> F
-    K -- Ninguna, pasa un minuto --> H
-    G -. en paralelo, cada 20 s .-> S1[Consultar el sensor en Firebase]
-    S1 --> S2{¿Lectura más reciente que el último nivel?}
+    J --> K2{¿Acción del usuario?}
+    K2 -- Registrar llenado --> L[Guardar llenado]
+    K2 -- Sin agua --> M[Guardar novedad y nuevo consumo]
+    K2 -- Qué recortar --> N[Guardar el plan marcado]
+    K2 -- Ninguna, pasa un minuto --> H
+    J -. en paralelo, cada 20 s o por Bluetooth .-> S1[Recibir lectura del sensor]
+    S1 --> S2{¿Más reciente que el último nivel?}
     S2 -- Sí --> L
     S2 -- No --> J
     L --> H
     M --> H
     N --> H
-    O --> G
-    P --> G
+    K -- Mapa --> P[Cargar cisternas y distritos; reportar]
+    K -- Liga del Agua --> Q[Medir consumo, enviar resumen y ver ranking]
+    K -- Recibos EPS --> R[Actualizar o importar recibos]
+    K -- Avisos EPS --> T[Consultar comunicados filtrados]
+    K -- Ahorro --> U[Completar misiones y sincronizar con la familia]
+    K -- Represas --> V[Ver presas guardadas y actualizar]
+    P & Q & R & T & U & V --> G
 ```
 
-Las operaciones con la base de datos y con la red se ejecutan en corrutinas fuera del hilo principal; las pantallas observan `StateFlow` y se recomponen solo cuando cambia su estado. La consulta del sensor es un `Flow` que se repite cada 20 s y solo está activo mientras Mi depósito es visible (`SharingStarted.WhileSubscribed`): al salir de la pantalla se detiene y no consume datos en segundo plano.
+Las operaciones con la base de datos y con la red se ejecutan en corrutinas fuera del hilo principal (`Dispatchers.IO`); las pantallas observan `StateFlow` y se recomponen solo cuando cambia su estado. La consulta del sensor por internet es un `Flow` que se repite cada 20 s y solo está activo mientras Mi depósito es visible (`SharingStarted.WhileSubscribed`); la conexión Bluetooth se cierra al salir de la pantalla. En segundo plano trabajan dos procesos: WorkManager ejecuta `RevisarNotificacionesWorker` cada 30 min aunque la aplicación esté cerrada, y el widget se actualiza cada hora. Además, cada cambio en Mi depósito dispara una revisión inmediata de las notificaciones del nivel, sin usar internet.
 
 ## 3.5. Vista de despliegue — vista física
 
 ### 3.5.1. Diagrama de despliegue
+
+**Figura 32.** Diagrama de despliegue
 
 ```mermaid
 flowchart TB
@@ -888,9 +1441,11 @@ flowchart TB
       direction LR
       subgraph PROC[Proceso de la app com.example.aguardapp]
         APP[AguardApp APK]
+        WID[Widget en la pantalla de inicio]
       end
-      DB[(Almacenamiento interno: aguardapp.db)]
+      DB[(Almacenamiento interno: aguardapp.db, liga.db, sensor.db)]
       APP <--> DB
+      WID --> DB
     end
     subgraph TANK[Tanque del hogar]
       ESP[ESP32 + sensor ultrasónico HC-SR04]
@@ -898,104 +1453,54 @@ flowchart TB
     subgraph CLOUD[Internet]
       direction LR
       GM[(Google Maps Platform)]
-      TS[(Firebase: base de datos del sensor)]
+      SB[(Supabase: PostgreSQL + RPC)]
+      FB[(Firebase Realtime Database / ThingSpeak)]
+      EPS[(Oficina virtual EPS Tacna)]
+      ANA[(Servicio de presas de la ANA)]
+    end
+    subgraph SRV[Servidor de avisos]
+      API[FastAPI + SQLite]
+      IMP[Importador Python + Tesseract]
+      IMP --> API
     end
     APP -- HTTPS: mapa --> GM
-    APP -- HTTPS: último dato --> TS
-    ESP -- WiFi, HTTP cada 20 s --> TS
+    APP -- HTTPS: cisternas, Liga, reportes, familia y Guardián --> SB
+    APP -- HTTPS: última lectura e historial --> FB
+    APP -- HTTP: recibos --> EPS
+    APP -- HTTPS: presas --> ANA
+    APP -- HTTPS: avisos --> API
+    ESP -- WiFi --> FB
+    ESP -- Bluetooth LE --> APP
 ```
 
-La aplicación se distribuye como un único APK y no requiere servidor propio ni cuenta de usuario. La gestión del depósito funciona sin internet; el mapa necesita conexión para cargar las calles y el sensor para leer su último dato. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04 que mide la distancia hasta el agua, calcula el porcentaje de llenado y lo publica en Firebase (porcentaje y distancia en cm) o lo envía al teléfono por Bluetooth Low Energy con el texto `porcentaje;distanciaCm`.
+La aplicación se distribuye como un único APK firmado, que un flujo de GitHub Actions compila y publica en cada versión; no requiere cuenta de usuario. La gestión del depósito funciona sin internet; el resto de módulos necesita conexión y, sin ella, muestra la última copia guardada. El prototipo del sensor es un ESP32 con un sensor ultrasónico HC-SR04 que mide la distancia hasta el agua y calcula el porcentaje de llenado. Lo publica en Firebase (o en el canal de ThingSpeak del hogar) o lo envía al teléfono por Bluetooth Low Energy con el texto `porcentaje;distanciaCm`; la fuente activa se fija en el código y por defecto es Bluetooth. La API de avisos se ejecuta en un equipo aparte con FastAPI; en desarrollo se inicia con `backend/iniciar.ps1` y el teléfono se conecta por USB con `adb reverse`.
 
 ---
-
-## 3.6. Notificaciones de agua y saneamiento
-
-El módulo Avisos EPS de Inicio navega a `CortesScreen`. `CortesViewModel` guarda el sector elegido y consulta `GET /avisos` mediante Retrofit con ámbito de provincia de Tacna, filtros y paginación. Android y `GET /sectores` comparten un catálogo de siete sectores. `GET /distritos` conserva los 28 distritos del departamento. SQLite añade las columnas de categoría y descripción al consultar una base existente. El importador actualiza la misma base y se ejecuta como proceso independiente. Para Facebook, recibe la URL RSS de EPSTacna o las credenciales de Meta Graph en su entorno. Tesseract reconoce el texto de las fotos disponibles y el importador conserva una copia local del resultado para evitar repetir el OCR.
-
-```mermaid
-flowchart LR
-    Pantalla[Notificaciones en Android] -->|Retrofit| API[FastAPI]
-    API -->|Consulta| Base[(SQLite)]
-    Fuentes[EPS Tacna, SUNASS, Facebook y Radio Uno] -->|Comunicados, Graph, CSV y feeds RSS| Importador[Importador Python]
-    Importador -->|Reconoce fotos de Facebook| OCR[Tesseract]
-    Importador -->|Importa y actualiza| Base
-```
-
-En desarrollo, `backend/iniciar.ps1` inicia el servidor local y conecta el teléfono por USB con `adb reverse`. El emulador de Android Studio usa la dirección `10.0.2.2`. La variante de distribución usa una URL HTTPS. El archivo SQLite se mantiene en el equipo que ejecuta la API.
-
-El importador puede consumir un RSS de EPSTacna configurado en el servidor. Extrae fecha, texto, enlace original y URLs de imágenes para el OCR. El servidor sigue acumulando los avisos de cada consulta en SQLite.
 
 # 4. Atributos de calidad del software
 
 ## 4.1. Escenario de funcionalidad
 
-Los atributos de calidad (QA) son propiedades medibles que indican en qué grado el sistema satisface las necesidades de sus interesados. AguardApp entrega de forma completa las funciones del módulo Depósito: configurar el hogar, registrar llenados, consultar el nivel y el déficit, ver qué recortar, declarar que se quedó sin agua y consultar los avisos del depósito. Además, muestra los puntos de reparto de agua en cisterna sobre un mapa y toma el nivel real del tanque desde el sensor IoT.
+Los atributos de calidad (QA) son propiedades medibles que indican en qué grado el sistema satisface las necesidades de sus interesados. AguardApp entrega de forma completa los veintidós requerimientos funcionales: el módulo Depósito (configurar el hogar, registrar llenados, consultar el nivel y el déficit, ver qué recortar, declarar que se quedó sin agua y los avisos del depósito), el mapa de cisternas con reportes de vecinos, el sensor del tanque con detección de fugas, la Liga del Agua con su ranking, Recibos EPS, Avisos EPS, las notificaciones, el widget, Mi familia, el Guardián del Agua y las represas de Tacna. El dominio está cubierto por 212 pruebas unitarias en 35 archivos de prueba, que se ejecutan sin fallos.
 
 ## 4.2. Escenario de usabilidad
 
-Un usuario sin experiencia configura su hogar y registra un llenado en menos de un minuto: los controles son botones grandes, la capacidad, los habitantes y las duchas se ajustan con controles que no permiten salir del rango, la hora se escribe con 4 números (el ":" se agrega solo) y, si falta un dato al tocar Guardar, el formulario no se guarda y muestra el error exacto debajo del campo. El diseño usa colores sólidos y una sola fuente para facilitar la lectura.
+Un usuario sin experiencia configura su hogar y registra un llenado en menos de un minuto: los controles son botones grandes, la capacidad, los habitantes y las duchas se ajustan con controles que no permiten salir del rango, la hora se escribe con 4 números (el ":" se agrega solo) y, si falta un dato al tocar Guardar, el formulario no se guarda y muestra el error exacto debajo del campo. Inicio reúne todos los módulos en mosaicos de color con su icono, cada pantalla tiene un botón de regreso y el diseño usa Material 3 con una sola familia tipográfica.
 
 ## 4.3. Escenario de confiabilidad
 
-Sin conexión, la gestión del depósito funciona igual porque no depende de la red; el mapa no carga sus calles y la tarjeta del sensor muestra el motivo ("Sin conexión con el sensor"), sin afectar al resto de la aplicación. Las validaciones del dominio y del repositorio impiden datos incoherentes (llenados en el futuro, litros mayores que la capacidad, agotamientos anteriores al último llenado), el tope de ±30 % evita que un error del usuario desordene la estimación del consumo y un "me quedé sin agua" registrado menos de 1 hora después del llenado no se usa para estimarlo.
+Sin conexión, la gestión del depósito y el Guardián del Agua funcionan igual porque no dependen de la red. El mapa muestra la última copia de las cisternas, las represas se ven desde Room, los recibos desde el historial local y el sensor desde su última lectura; cada módulo en línea indica el motivo del error sin afectar al resto de la aplicación. Las validaciones del dominio y del repositorio impiden datos incoherentes (llenados en el futuro, litros mayores que la capacidad, agotamientos anteriores al último llenado), el tope de ±30 % evita que un error del usuario desordene la estimación del consumo y las migraciones automáticas conservan los datos al actualizar la aplicación. La sincronización de la familia y del Guardián guarda los cambios como pendientes y los envía cuando vuelve la conexión.
 
 ## 4.4. Escenario de rendimiento
 
-Todas las consultas se resuelven en la base local; los cálculos (nivel, agotamiento, déficit) son operaciones simples en memoria. La pantalla Mi depósito se refresca cada minuto sin bloquear la interfaz. La consulta al sensor es una petición pequeña cada 20 s, solo mientras la pantalla está visible.
+Las consultas del depósito se resuelven en la base local y los cálculos (nivel, agotamiento, déficit, puntaje) son operaciones simples en memoria, por lo que las pantallas responden en menos de 2 s. La pantalla Mi depósito se refresca cada minuto sin bloquear la interfaz. La consulta al sensor es una petición pequeña cada 20 s, solo mientras la pantalla está visible; el historial del sensor se guarda en memoria para no repetir la misma consulta, y la lectura de recibos en PDF se ejecuta fuera del hilo principal.
 
 ## 4.5. Escenario de mantenibilidad
 
-El dominio es Kotlin puro y no depende de Android, por lo que puede probarse con pruebas unitarias simples. Cada pantalla tiene solo dos archivos (Screen y ViewModel), y la inyección de dependencias está en un único archivo de Koin con tres módulos (aplicación, red y ViewModels), lo que facilita agregar nuevas funcionalidades: el mapa y el sensor se sumaron como paquetes nuevos sin cambiar el dominio del depósito.
+El dominio es Kotlin puro y no depende de Android, por lo que se prueba con pruebas unitarias simples. Cada funcionalidad vive en su propio paquete `feature/…` y cada grupo de funcionalidades tiene su propio módulo de Koin, lo que permitió agregar la Liga, los recibos, las notificaciones, el widget, la familia y el Guardián sin cambiar el dominio del depósito. Los archivos se mantienen pequeños y separados por responsabilidad (pantalla, tarjetas, ViewModel y textos), y la base de datos crece con migraciones automáticas.
 
 ## 4.6. Otros escenarios
 
-**Privacidad:** la aplicación solo declara en el `AndroidManifest.xml` los permisos de internet (para el mapa y el sensor) y de ubicación (para mostrar al usuario en el mapa; se pide al abrirlo y puede negarse). El depósito permanece local. La consulta EPS envía las credenciales únicamente a su portal HTTP (sin cifrado en tránsito) y el ranking requiere consentimiento para los datos anónimos; el documento EPS se procesa dentro del teléfono. Las claves de Google Maps, Firebase (solo lectura) y Supabase (clave anon) están en el código del repositorio privado. El respaldo automático de Android está desactivado (`allowBackup="false"`, y `backup_rules.xml` y `data_extraction_rules.xml` excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono. El consentimiento de la bienvenida empieza sin marcar: el usuario debe aceptarlo de forma explícita.
+**Privacidad:** no hay cuentas de usuario. El depósito permanece en el teléfono; ante Supabase el hogar se identifica con un token anónimo o con el código secreto de la familia, la Liga envía su resumen solo con consentimiento y los reportes de vecinos nunca envían la ubicación. Los permisos son internet, ubicación (opcional, al abrir el mapa), notificaciones (Android 13+, opcional) y dispositivos cercanos por Bluetooth (solo al conectar el sensor, sin ubicar al usuario). La consulta EPS no guarda la contraseña, cifra la sesión con Android Keystore y procesa el PDF dentro del teléfono. Las claves en el código son públicas o de solo lectura (la clave anon de Supabase, con seguridad por fila). El respaldo automático de Android está desactivado (`allowBackup="false"`, y `backup_rules.xml` y `data_extraction_rules.xml` excluyen todos los datos), de modo que la base local no se copia a la nube ni a otro teléfono. El consentimiento de la bienvenida empieza sin marcar: el usuario debe aceptarlo de forma explícita.
 
-
-## Actualización arquitectónica — 18/11/2026: conector EPS
-
-`feature/eps` añade dominio (`ConsultaEps`, `CuentaEps`, `ReciboEps`, `ErrorEps`, extracción estricta), datos (`ClientePortalEps`, transporte jsoup, `AlmacenSesionEps`, `LectorPdfEps`, `ConsultaEpsPortal`) y presentación (`EpsViewModel`, `TarjetaEps`). Koin registra la implementación en `ModuloRecibos.kt`; `RecibosEpsScreen` se abre desde Inicio y contiene la tarjeta EPS y la lectura por foto. No hay cambios de esquema Room ni de Supabase.
-
-El conector usa el formulario observado y el HTML autenticado. Además de enlaces directos, interpreta las dos funciones AJAX de recibo CargarRecibo/MostrarRecibo sin ejecutar JavaScript arbitrario, y sigue el iframe al documento. No consume una API documentada ni inventa endpoints de PDF. El acceso inicial usa HTTP; admite HTTP/HTTPS únicamente en el host exacto `oficinavirtual.epstacna.com.pe` y sus puertos estándar, incluyendo todas las redirecciones. `network_security_config.xml` bloquea tráfico HTTP por defecto y lo permite únicamente para ese host, sin subdominios. No desactiva la validación TLS. El usuario, la clave y las cookies viajan sin cifrado por HTTP; la interfaz lo advierte. Guarda cookies/usuario con AES/GCM y una clave de Android Keystore en `noBackupFilesDir`; no persiste contraseñas. Un `Mutex` serializa vinculación, actualización y eliminación de sesión. El trabajo de red/PDF se ejecuta en `Dispatchers.IO`. El documento temporal se elimina en `finally`.
-
-`ReciboGuardado` añade campos opcionales `leidoDeEps`, `totalPagar` y `actualizadoEn`, persistidos en las preferencias de Liga con valores por defecto para datos antiguos. El recibo mantiene su fuente foto/EPS; solo las fuentes obtenidas y vigentes cuentan como verificadas. `ReciboViewModel` observa las preferencias para reflejar las actualizaciones externas. La eliminación de la sesión local no elimina el recibo ni invoca una revocación remota.
-
-```mermaid
-flowchart TB
-    subgraph Android
-      UI[TarjetaEps] --> VM[EpsViewModel]
-      VM --> I[ConsultaEps]
-      I --> R[ConsultaEpsPortal]
-      R --> H[ClientePortalEps / TransporteJsoupEps]
-      R --> A[AlmacenSesionEps]
-      A --> K[Android Keystore + archivo AES GCM]
-      R --> P[LectorPdfEps / PDFBox / PdfRenderer / ML Kit]
-      P --> ALC[AlinearCamposEps: etiquetas y cifras por posición]
-      ALC --> D[extraerReciboEps]
-      VM --> L[RecibosLocales / ReciboGuardado]
-      L --> T[TarjetaRecibo / ResumenDelHogar]
-    end
-    H -->|HTTP; cookies del mismo host| EPS[Oficina virtual EPS Tacna]
-```
-
-**Dependencias:** jsoup 1.24.1 y PDFBox Android 2.0.27.0. Se mantienen ML Kit y las APIs nativas de Android. **Validación:** se verificaron el HTML autenticado y la descarga del PDF real desde el teléfono. El conector rechaza destinos externos, ambigüedad y formatos desconocidos. HTTPS conserva la validación de certificados; el acceso HTTP solicitado permanece limitado al host de EPS.
-
-**Lectura de campos EPS:** PDFBox Android intenta obtener texto digital. Para PDFs de imagen, ML Kit procesa páginas de hasta 3200 píxeles por lado (escala máxima 3); `AlinearCamposEps` asocia las cifras con etiquetas en su fila o recuadro. Si el volumen pequeño no se reconoce, se amplía solo la casilla a la derecha de «Volumen Fac m» y se acepta únicamente una cifra inequívoca. No se calculan consumos por diferencia de lecturas. Las credenciales y el texto completo del PDF no se registran en logs. El diagnóstico temporal usado en la validación se retiró del código y de la aplicación.
-
-**Validación final del conector EPS (18/11/2026):** 89 pruebas unitarias aprobadas (30 de EPS), APK Debug compilado y actualización completa verificada en el Samsung con una cuenta y un recibo reales, incluyendo el guardado desde EpsViewModel. La verificación cubre ese formato de recibo; no garantiza disponibilidad del portal ni otros diseños. Se retiraron la actividad temporal y los puntos de diagnóstico. No se incorporaron datos personales, cookies, contraseñas ni documentos reales al repositorio.
-
-
-## Inicio y Recibos EPS — 20/11/2026
-
-Inicio reúne Mi depósito, Mapa, Represas, Ahorro, Liga del Agua y Recibos EPS. El nivel del depósito viene del mismo estado que usa Mi depósito y el acceso a llenado permite elegir completo o parcial. Cada pantalla tiene un acceso de regreso. La interfaz adopta la paleta azul.
-
-Recibos EPS tiene ruta propia y agrupa vinculación, actualización y lectura por foto. `RecibosLocales` conserva las claves del último recibo y Liga del Agua consume ese dato para su resumen, sin presentar la vinculación de EPS dentro de Liga.
-
-**Sesión de EPS vencida (21/11/2026).** Si EPS rechaza la sesión al actualizar, Recibos EPS abre el formulario con el usuario anterior. Al volver a vincular, reintenta actualizar el recibo una vez. La clave se introduce de nuevo y el recibo anterior sigue disponible durante el proceso. Aguarda recuerda localmente el usuario después de vincular la cuenta con éxito y lo rellena al abrir el formulario, incluso tras cerrar la app. Desvincular explícitamente borra el usuario recordado. La clave se vuelve a ingresar.
-
-**Historial de recibos EPS (21/11/2026).** Recibos EPS conserva un historial local por mes facturado, tanto al actualizar desde el portal como al añadir una foto. El recibo de la versión anterior aparece como primer registro. Una nueva lectura del mismo mes actualiza su entrada. Si ya existe un recibo oficial, una foto solo puede completar los días faltantes. Liga sigue leyendo el periodo más reciente. La pantalla compara los dos periodos guardados más recientes, con el consumo y el total a pagar separados. Solo compara litros por día cuando ambos recibos tienen días facturados. La foto permite confirmar el importe y los días como campos opcionales. EPS obtiene los días de un valor explícito o de fechas identificadas como periodo de consumo.
-
-`TarjetaEvolucion` presenta el historial local en orden cronológico. El dominio completa los huecos del calendario y calcula el promedio con los consumos registrados anteriores al último recibo. La tarjeta mantiene el periodo seleccionado al alternar consumo y cargo. Desde la tarjeta del último recibo se puede definir, editar o quitar una meta mensual en m³ tomando como referencia el promedio histórico. La meta se guarda en el teléfono, aparece como línea discontinua y se compara con el consumo de cada recibo. La tarjeta principal reúne el total a pagar y el progreso de la meta. **Descargar PDF** obtiene el último documento original de EPS y abre el selector de Android para elegir nombre y ubicación. **Ver PDF** abre ese mismo documento dentro de la app, con navegación por página y zoom. Si la sesión caduca, la acción se reanuda al vincular la cuenta. El historial presenta filas desplegables con el consumo, el total y el detalle disponible por periodo. El gráfico abarca todo el historial y muestra el valor de consumo o el cargo del mes sobre cada barra. Se puede elegir una foto de la galería o tomarla con la cámara del sistema. Ambas opciones usan la revisión del recibo y la captura temporal se elimina tras procesarla o cancelarla.
-
-Recibos EPS ofrece **Actualizar último recibo** (PDF) e **Importar historial completo** (todos los periodos entregados por Historial de facturación, incluido el más reciente). La importación reutiliza la sesión, conserva consumo, cargo del mes, deuda y total a pagar como campos distintos y actualiza el historial local sin duplicados. La tabla no muestra días facturados, por lo que se conservan los que ya se hayan obtenido de un recibo. Si la sesión vence se reanuda la acción elegida tras volver a vincular.
+**Consumo de batería y datos:** las tareas periódicas están limitadas: sensor cada 20 s solo con Mi depósito visible, notificaciones cada 30 min con WorkManager y widget cada hora. La revisión inmediata de notificaciones al cambiar el depósito usa solo datos del teléfono.
